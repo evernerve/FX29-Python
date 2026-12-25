@@ -8,10 +8,11 @@
 |---|---|---|
 | FX29 | [TE FX29 datasheet, rev. A5](https://www.mouser.com/datasheet/2/418/8/ENG_DS_FX29_A5-2497876.pdf) | Counts, ranges, address, response times |
 | ZSC | [ZSC31014 datasheet, rev. 1.64](https://www.mouser.com/datasheet/2/464/zmdi_zsc31014_data_sheet-940765.pdf) | Status bits, commands, EEPROM, start-up |
+| TE note | TE "Changing I2C Slave Address" application note, 04/2019 | Address-change sequence |
 
-Both were read as extracted text. Their diagrams, the last part of the ZSC datasheet, and TE's separate note on changing the I²C address were not read.
+The two datasheets were read as extracted text, without their diagrams or the last part of the ZSC datasheet. The TE note was read in full. It is written for TE's digital **pressure** sensors (MS45x5DO and others) and does not list the FX29.
 
-**The FX29 datasheet does not name its signal conditioner.** ZSC31014 is an inference: its command set and EEPROM layout match what this driver was originally written to send.
+**The FX29 datasheet does not name its signal conditioner.** ZSC31014 is an inference: its command set and EEPROM layout match TE's note and what this driver was originally written to send.
 
 ## Covered
 
@@ -49,6 +50,7 @@ Both were read as extracted text. Their diagrams, the last part of the ZSC datas
 
 ## What this says about the driver
 
-1. **The waits in the address change were too short.** The driver waited 10 ms after writing and again after leaving command mode, then cut power. Both steps take about 15 ms. It now waits 25 ms.
-2. **A possible explanation for the old calibration values.** The saved zero offset had both status bits set, which means a diagnostic condition. An interrupted signature update causes exactly that. This is a hypothesis: a wiring or bridge fault gives the same bits. Reading EEPROM word `0x12` and the status bits on a real sensor would help narrow it down.
-3. **Readings are fetched twice.** The driver reads one byte, then writes a register byte and reads two. The documented fetch is a single two-byte read. In the model the second read is therefore flagged stale, although the value is the same. This was left unchanged because the current sequence is the one that has been used with real sensors.
+1. **The address change now follows TE's note step by step.** Three things differed: it waited 0.1 ms after power-on (TE's example waits 3 ms, inside the 6 ms limit), it sent an extra register byte before fetching the EEPROM word, and it cleared bits 14:13 of word `0x02`, which TE's code keeps.
+2. **The waits after writing were too short.** TE's note gives no wait times here, so this comes from the ZSC datasheet. The driver waited 10 ms after writing and again after leaving command mode, then cut power. Both steps take about 15 ms. It now waits 25 ms.
+3. **A possible explanation for the old calibration values.** The saved zero offset had both status bits set, which means a diagnostic condition. An interrupted signature update causes exactly that. This is a hypothesis: a wiring or bridge fault gives the same bits. Reading EEPROM word `0x12` and the status bits on a real sensor would help narrow it down.
+4. **Readings are fetched twice.** The driver reads one byte, then writes a register byte and reads two. The documented fetch is a single two-byte read. In the model the second read is therefore flagged stale, although the value is the same. This was left unchanged because the current sequence is the one that has been used with real sensors.

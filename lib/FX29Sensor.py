@@ -35,8 +35,8 @@ class FX29Sensor:
         """
         # Hardware libraries are imported here so the simulator runs without them.
         if bus is None:
-            import smbus2
-            bus = smbus2.SMBus(bus_number)
+            from lib.i2c_bus import I2CBus
+            bus = I2CBus(bus_number)
         if gpio is None:
             import RPi.GPIO as gpio
         self.bus = bus
@@ -154,7 +154,7 @@ class FX29Sensor:
         self.gpio.output(self.power_pin, self.gpio.LOW)
         time.sleep(0.1) 
         self.gpio.output(self.power_pin, self.gpio.HIGH)  
-        time.sleep(0.0001)  # Wait for 0.1ms after power-up (less than 6ms window)
+        time.sleep(0.003)  # TE's note waits 3 ms; command mode must start within 6 ms
     
 
     def change_address(self, old_address, new_address):
@@ -179,7 +179,7 @@ class FX29Sensor:
 
             # Step 3: Fetch EEPROM word 02
             print("Step 3: Fetching EEPROM word 02...")
-            data = self.bus.read_i2c_block_data(old_address, 0x00, 3)
+            data = self.bus.fetch(old_address, 3)
             print(f"Received data: {[hex(b) for b in data]}")
 
             if data[0] != 0x5A:
@@ -191,7 +191,8 @@ class FX29Sensor:
             # Step 4: Modify Word 02
             print("Step 4: Modifying EEPROM word 02...")
             word_02 = (data[1] << 8) | data[2]  # data[0] is the response byte
-            new_word_02 = (word_02 & 0x8007) | (new_address << 3) | (0b011 << 10)
+            # Keep every bit except the address (9:3) and communication lock (12:10)
+            new_word_02 = (word_02 & 0xE007) | (new_address << 3) | (0b011 << 10)
             print(f"Modified EEPROM word 02: {hex(new_word_02)}")
 
             # Step 5: Write new version of Word 02 to sensor EEPROM

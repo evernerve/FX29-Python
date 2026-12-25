@@ -3,7 +3,7 @@ A software stand-in for the FX29 and the Raspberry Pi pins it uses.
 
 The data is SIMULATED. Behaviour follows the FX29 datasheet (TE, rev. A5) and,
 for the digital interface, the ZSC31014 signal conditioner datasheet (rev.
-1.64). The FX29 datasheet does not name its chip: ZSC31014 is inferred from the
+1.64), plus TE's note on changing the I2C address. The FX29 datasheet does not name its chip: ZSC31014 is inferred from the
 matching status bits and command set. See docs/SENSOR_MODEL.md for what is
 covered, what is left out and what the documents do not settle.
 """
@@ -194,6 +194,10 @@ class SimulatedBus:
     def read_byte(self, address):
         self._check(address)
         return self._read(1)[0]
+
+    def fetch(self, address, length):
+        self._check(address)
+        return self._read(length)
 
     def read_i2c_block_data(self, address, register, length):
         # The register byte alone is not a complete command, so it is ignored.

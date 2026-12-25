@@ -76,9 +76,26 @@ def test_address_change():
     assert moved.status != DIAGNOSTIC
 
 
+@pytest.mark.parametrize("old_word", [0x0D40, 0x2D45, 0xCD42])
+def test_new_word_02_matches_te_example_code(old_word):
+    bus, sensor = make()
+    bus.eeprom[0x02] = old_word
+    assert sensor.change_address(0x28, 0x36)
+    assert bus.eeprom[0x02] == (old_word & 0xE007) + (0x36 << 3) + 0xC00
+
+
+def test_fetch_is_a_plain_read(monkeypatch):
+    smbus2 = pytest.importorskip("smbus2")
+    from lib.i2c_bus import I2CBus
+    sent = []
+    monkeypatch.setattr(smbus2.SMBus, "i2c_rdwr", lambda self, *messages: sent.extend(messages))
+    assert len(I2CBus().fetch(0x28, 3)) == 3
+    assert [(m.addr, m.flags, m.len) for m in sent] == [(0x28, 1, 3)]
+
+
 def test_address_change_writes_nothing_after_a_bad_read():
     bus, sensor = make()
-    bus.read_i2c_block_data = lambda *a: [0x00, 0x00, 0x00]
+    bus.fetch = lambda *a: [0x00, 0x00, 0x00]
     before = list(bus.eeprom)
     assert sensor.change_address(0x28, 0x31) is False
     assert bus.eeprom == before

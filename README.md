@@ -55,6 +55,7 @@ A reading is two bytes. The top two bits are status bits and the lower 14 bits a
 | Path | Purpose |
 |---|---|
 | `lib/FX29Sensor.py` | Sensor driver: reading, calibration, address change |
+| `lib/i2c_bus.py` | Real I²C bus with a plain read |
 | `lib/signal_reader.py` | Interactive logging session and saved calibration |
 | `lib/plotter.py` | Force-over-time plot |
 | `lib/address_changer.py` | Interactive address change |
@@ -76,5 +77,5 @@ The tests run against the simulator. They check the software logic, not electric
 
 - **Not hardware tested** since the restoration.
 - **Status bits** are removed from readings. A diagnostic condition is logged as a warning, not treated as an error, because the saved calibration shows the original sensor reporting one.
-- **Address change writes to the sensor's EEPROM.** Its timing was corrected from the documentation but has only run against the simulator. A wrong write can leave a sensor unreachable.
+- **Address change writes to the sensor's EEPROM.** It follows TE's application note for its digital pressure sensors, which does not list the FX29, and has only run against the simulator. A wrong write can leave a sensor unreachable.
 - The load pattern in the simulator is made up. [docs/SENSOR_MODEL.md](docs/SENSOR_MODEL.md) lists what the model covers and leaves out.
