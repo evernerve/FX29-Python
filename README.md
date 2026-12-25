@@ -59,7 +59,7 @@ A reading is two bytes. The top two bits are status bits and the lower 14 bits a
 | `lib/plotter.py` | Force-over-time plot |
 | `lib/address_changer.py` | Interactive address change |
 | `lib/sanity_check.py` | Batch check of several addresses |
-| `lib/simulator.py` | Software model of the sensor and power pin |
+| `lib/simulator.py` | Software model of the sensor, [built from the datasheets](docs/SENSOR_MODEL.md) |
 | `data/calibration_data.json` | Calibration from the original sensor. Recalibrate for yours |
 | `tools/make_demo.py` | Renders the demo (needs Pillow and ffmpeg) |
 
@@ -75,6 +75,6 @@ The tests run against the simulator. They check the software logic, not electric
 ## Limitations
 
 - **Not hardware tested** since the restoration.
-- **Status bits are ignored.** The saved calibration suggests the original setup returned readings with both bits set, which usually means a diagnostic fault. Check this on your sensor.
-- **Address change writes to the sensor's EEPROM.** It has only run against the simulator, which follows the driver's own assumptions. Verify the command sequence against your part's documentation first, because a wrong write can leave a sensor unreachable.
-- The simulator models a 50 lbf (222 N) part with a made-up load pattern. It is not a physics model.
+- **Status bits** are removed from readings. A diagnostic condition is logged as a warning, not treated as an error, because the saved calibration shows the original sensor reporting one.
+- **Address change writes to the sensor's EEPROM.** Its timing was corrected from the documentation but has only run against the simulator. A wrong write can leave a sensor unreachable.
+- The load pattern in the simulator is made up. [docs/SENSOR_MODEL.md](docs/SENSOR_MODEL.md) lists what the model covers and leaves out.

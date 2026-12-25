@@ -123,9 +123,9 @@ def frames():
     base = background()
     history = []
     for n in range(FPS * SECONDS):
-        now[0] = n / FPS
+        now[0] = 0.01 + n / FPS        # after the sensor's start-up time
         force = sensor.read_force()
-        history.append((px(now[0]), py(force)))
+        history.append((px(n / FPS), py(force)))
 
         image = base.copy()
         c = Canvas(image)
@@ -139,7 +139,7 @@ def frames():
         count = ((seen[0] << 8) | seen[1]) & 0x3FFF
         for i, (key, value) in enumerate((("bytes", f"0x{seen[0]:02X} 0x{seen[1]:02X}"),
                                           ("count", f"{count} / 16383"),
-                                          ("zero", f"{sensor.zero_offset} counts"))):
+                                          ("status", ("normal", "command", "stale", "fault")[sensor.status]))):
             c.text(60, 588 + 30 * i, key, F_MONO, MUTED)
             c.text(420, 588 + 30 * i, value, F_MONO, TEXT, "ra")
         if len(history) > 1:

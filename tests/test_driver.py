@@ -4,16 +4,37 @@ import csv
 
 import pytest
 
+import lib.FX29Sensor
 import main as cli
 from lib.FX29Sensor import FX29Sensor
 from lib.address_changer import change_sensor_address
 from lib.sanity_check import sanity_check_sensors
 from lib.signal_reader import load_calibration, log_force_data_to_csv, save_calibration
-from lib.simulator import SimulatedBus
+from lib.simulator import DIAGNOSTIC, NORMAL, STALE, SimulatedBus
+
+
+class Clock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        self.now += 0.00001     # every look at the clock costs a little time
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+clock = Clock()
+
+
+@pytest.fixture(autouse=True)
+def virtual_time(monkeypatch):
+    monkeypatch.setattr(lib.FX29Sensor.time, "sleep", clock.sleep)
 
 
 def make(profile=lambda t: 0.0, address=0x28):
-    bus = SimulatedBus(address=address, profile=profile, noise_counts=0)
+    bus = SimulatedBus(address=address, profile=profile, clock=clock, noise_counts=0)
     return bus, FX29Sensor(device_address=address, **bus.hardware())
 
 
@@ -32,8 +53,10 @@ def test_status_bits_are_removed_from_readings():
 def test_calibrate_then_read(monkeypatch, newtons):
     bus, sensor = make()
     answers(monkeypatch, "", "100", "")
-    assert sensor.calibrate(bus.hold)
+    apply = lambda n: (bus.hold(n), clock.sleep(0.01))
+    assert sensor.calibrate(apply)
     bus.hold(newtons)
+    clock.sleep(0.01)
     assert sensor.read_force() == pytest.approx(newtons, abs=0.05)
 
 
@@ -47,15 +70,18 @@ def test_address_change():
     bus, sensor = make()
     assert sensor.change_address(0x28, 0x31)
     assert bus.address == 0x31
-    assert FX29Sensor(device_address=0x31, **bus.hardware()).read_raw_value() == 1000
+    clock.sleep(0.01)
+    moved = FX29Sensor(device_address=0x31, **bus.hardware())
+    assert moved.read_raw_value() == 1000
+    assert moved.status != DIAGNOSTIC
 
 
 def test_address_change_writes_nothing_after_a_bad_read():
     bus, sensor = make()
     bus.read_i2c_block_data = lambda *a: [0x00, 0x00, 0x00]
-    before = bus.word_02
+    before = list(bus.eeprom)
     assert sensor.change_address(0x28, 0x31) is False
-    assert bus.word_02 == before
+    assert bus.eeprom == before
 
 
 @pytest.mark.parametrize("bad", ["zz", "0x80", "0x00"])
@@ -94,7 +120,7 @@ def test_calibration_round_trip_and_old_format(tmp_path):
 
 def test_sanity_check(monkeypatch):
     monkeypatch.setattr("lib.sanity_check.time.sleep", lambda s: None)
-    bus = SimulatedBus(address=0x11, profile=lambda t: 0.0)
+    bus = SimulatedBus(address=0x11, profile=lambda t: 0.0, clock=clock)
     assert sanity_check_sensors([0x11, 0x12], **bus.hardware()) == {"0x11": "works", "0x12": "no values"}
 
 
@@ -108,3 +134,38 @@ def test_menu_runs_what_it_says(monkeypatch, tmp_path, choice, called):
     answers(monkeypatch, choice)
     cli.main()
     assert seen == [called]
+
+
+def test_status_bits_follow_the_datasheet():
+    bus, sensor = make()
+    clock.sleep(0.01)
+    assert bus.read_i2c_block_data(0x28, 0, 2)[0] >> 6 == NORMAL
+    assert bus.read_i2c_block_data(0x28, 0, 2)[0] >> 6 == STALE
+    bus.fault = True
+    sensor.read_raw_value()
+    assert sensor.status == DIAGNOSTIC
+
+
+def test_command_mode_is_only_accepted_right_after_power_on():
+    bus, _ = make()
+    clock.sleep(0.01)
+    bus.write_i2c_block_data(0x28, 0xA0, [0, 0])
+    assert not bus.command_mode
+
+
+def test_cutting_power_too_soon_after_a_write_causes_a_diagnostic(monkeypatch):
+    """With the 10 ms waits the driver used before, the signature is never saved."""
+    monkeypatch.setattr(lib.FX29Sensor, "EEPROM_WAIT", 0.010)
+    bus, sensor = make()
+    sensor.change_address(0x28, 0x31)
+    clock.sleep(0.01)
+    moved = FX29Sensor(device_address=0x31, **bus.hardware())
+    moved.read_raw_value()
+    assert moved.status == DIAGNOSTIC
+
+
+def test_sleep_mode_needs_a_wake_up_read():
+    bus = SimulatedBus(sleep_mode=True, profile=lambda t: 0.0, clock=clock, noise_counts=0)
+    assert bus.read_i2c_block_data(0x28, 0, 2)[0] >> 6 == STALE
+    clock.sleep(0.01)
+    assert bus.read_i2c_block_data(0x28, 0, 2) == [0x03, 0xE8]

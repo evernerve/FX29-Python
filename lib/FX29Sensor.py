@@ -3,6 +3,10 @@ import time
 
 # The top two bits of a reading are status bits; the other 14 are the bridge data.
 COUNT_MASK = 0x3FFF
+DIAGNOSTIC = 0b11
+
+# EEPROM writes take about 15 ms; wait longer before the next step.
+EEPROM_WAIT = 0.025
 
 
 class FX29Sensor:
@@ -41,6 +45,7 @@ class FX29Sensor:
         self.register_addr = register_addr
         self.zero_offset = 0
         self.sensitivity = 1
+        self.status = None  # status bits of the last reading
         self.power_pin = 4 # GPIO 4 (PIN 7)
 
         # Set up GPIO
@@ -67,6 +72,10 @@ class FX29Sensor:
         # Combine the two bytes into a 16-bit result
         raw_force = (high_byte << 8) | low_byte
         # print(raw_force)
+        status = raw_force >> 14
+        if status == DIAGNOSTIC and self.status != DIAGNOSTIC:
+            logging.warning("Sensor at %s reports a diagnostic condition.", hex(self.device_address))
+        self.status = status
         return raw_force & COUNT_MASK
 
 
@@ -190,13 +199,13 @@ class FX29Sensor:
             high_byte = (new_word_02 >> 8) & 0xFF
             low_byte = new_word_02 & 0xFF
             self.bus.write_i2c_block_data(old_address, 0x42, [high_byte, low_byte])
-            time.sleep(0.01)
+            time.sleep(EEPROM_WAIT)
             print("Modified word 02 written to EEPROM successfully.")
 
             # Step 6: Exit command mode & start normal operating mode
             print("Step 6: Exiting command mode and starting normal operation...")
             self.bus.write_i2c_block_data(old_address, 0x80, [0x00, 0x00])
-            time.sleep(0.01)
+            time.sleep(EEPROM_WAIT)  # the EEPROM signature is rewritten here
             print("Exited command mode. Sensor is now in normal operating mode.")
             
             # Power up the sensor
