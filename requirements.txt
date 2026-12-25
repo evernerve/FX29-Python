@@ -1,4 +1,4 @@
-smbus
 smbus2
-python3-rpi-lgpio
 matplotlib
+# Raspberry Pi only: provides the RPi.GPIO module
+rpi-lgpio; platform_machine == "aarch64" or platform_machine == "armv7l" or platform_machine == "armv6l"

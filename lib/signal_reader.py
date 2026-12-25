@@ -1,19 +1,32 @@
 import time
 import os
+import json
 import logging
 import csv
-import matplotlib.pyplot as plt
 
-from lib.FX29Sensor import FX29Sensor
+from lib.FX29Sensor import FX29Sensor, COUNT_MASK
+from lib.plotter import plot_force_curve_from_csv
 
-# # Configure logging
-# log_dir = "logs"
-# os.makedirs(log_dir, exist_ok=True)
-# logging.basicConfig(
-#     filename=os.path.join(log_dir, "sensor_readings.log"),
-#     level=logging.INFO,
-#     format="%(asctime)s - %(levelname)s - %(message)s"
-# )
+CALIBRATION_FILE = os.path.join(os.path.dirname(__file__), "..", "data", "calibration_data.json")
+
+def load_calibration(path=CALIBRATION_FILE):
+    """Return (zero_offset, sensitivity), or None if there is no saved calibration."""
+    try:
+        with open(path) as file:
+            data = json.load(file)
+    except FileNotFoundError:
+        return None
+    zero_offset = data["zero_offset"]
+    if zero_offset > COUNT_MASK:
+        # Saved by an older version that kept the two status bits in the reading.
+        zero_offset -= 0xC000
+    return zero_offset, data["sensitivity_factor"]
+
+
+def save_calibration(zero_offset, sensitivity, path=CALIBRATION_FILE):
+    with open(path, "w") as file:
+        json.dump({"zero_offset": zero_offset, "sensitivity_factor": sensitivity}, file)
+
 
 def define_sampling_rate():
     default_sampling_rate = 0.1
@@ -41,19 +54,19 @@ def log_force_data_to_csv(sensor, sampling_rate, filename):
         
         # Write header if the file is empty
         if file.tell() == 0:
-            writer.writerow(["Timestamp", "Force (N)"])
+            writer.writerow(["Time (s)", "Force (N)"])
         
         # Continuous force reading and logging
         try:
-            timestamp = 0  # Initial timestamp
+            start = time.monotonic()
             while True:
                 try:
                     force = sensor.read_force()
+                    timestamp = round(time.monotonic() - start, 3)
                     if force is not None:
-                        print(f"Force: {force:.2f} N at {timestamp}")
+                        print(f"Force: {force:.2f} N at {timestamp:.2f} s")
                         writer.writerow([timestamp, force]) 
                         file.flush()
-                        timestamp += 1  
                     time.sleep(sampling_rate)
                 except Exception as e:
                     logging.error(f"Error during force reading: {e}")
@@ -63,41 +76,7 @@ def log_force_data_to_csv(sensor, sampling_rate, filename):
             print("\nProgram terminated by the user.")
 
 
-
-def plot_force_curve_from_csv(csv_file_path, output_image_path):
-    try:
-        # Read data from the CSV file
-        timestamps = []
-        forces = []
-
-        with open(csv_file_path, mode="r") as csv_file:
-            csv_reader = csv.reader(csv_file)
-            next(csv_reader)  # Skip header row
-            for row in csv_reader:
-                timestamps.append(float(row[0]))
-                forces.append(float(row[1]))
-
-        # Generate a plot
-        plt.figure(figsize=(10, 6))
-        plt.plot(timestamps, forces, label="Force (N)", color="blue")
-        plt.xlabel("Time (s)")
-        plt.ylabel("Force (N)")
-        plt.title("Force vs. Time")
-        plt.legend()
-        plt.grid(True)
-
-        # Save the plot as an image
-        plt.savefig(output_image_path)
-        print(f"Force curve saved as {output_image_path}")
-        plt.close()
-
-    except Exception as e:
-        logging.error(f"Error while plotting force curve: {e}")
-        print(f"Error while plotting force curve: {e}")
-
-
-
-def read_force():
+def read_sensor_force(simulated=False, **hardware):
     logging.info("Program started.")
 
     # Sensor Address 
@@ -120,36 +99,39 @@ def read_force():
     sampling_rate = define_sampling_rate()
     
     # Initialize the sensor
-    sensor = FX29Sensor(device_address=address_input)
+    sensor = FX29Sensor(device_address=address_input, **hardware)
     logging.info(f"Sensor initialized at {hex(address_input)}.")
 
-
-    # Default offset and sensitivity values
-    default_zero_offset = 0.0  # !TODO Replace with your predetermined offset
-    default_sensitivity = 1.0  # !TODO Replace with your predetermined sensitivity
 
     # Calibrate the sensor (or not)
     user_input = input("calibrate the sensor? (yes/no): ").strip().lower()
     if user_input in ["yes", "y"]:
         logging.info("started calibrating the sensor...")
-        while not sensor.calibrate():
+        apply_load = sensor.bus.hold if simulated else None
+        while not sensor.calibrate(apply_load):
             logging.warning("Calibration failed. Trying again...")
             print("Calibration failed. Try again...")
+        if simulated:
+            sensor.bus.release()
+        else:
+            save_calibration(sensor.zero_offset, sensor.sensitivity)
         logging.info(f"Calibration successful. Setting the zero offset to {sensor.zero_offset} and sensitivity to {sensor.sensitivity}.")
     else:
-        logging.info("no calibration. Using default offset and sensitivity.")
-        sensor.zero_offset = default_zero_offset
-        sensor.sensitivity = default_sensitivity
-        logging.info(f"Set zero_offset to {default_zero_offset:.2f} and sensitivity to {default_sensitivity:.2f}.")
+        # A simulated sensor must not use the calibration of a real one.
+        saved = sensor.bus.nominal_calibration() if simulated else load_calibration()
+        if saved:
+            sensor.zero_offset, sensor.sensitivity = saved
+        else:
+            print("No saved calibration: showing raw counts, not Newtons.")
+        logging.info(f"Using zero_offset {sensor.zero_offset} and sensitivity {sensor.sensitivity}.")
 
 
     log_dir = "./logs"
-    csv_filename = "force_data.csv"
-    csv_filepath = os.path.join(log_dir, csv_filename)
+    os.makedirs(log_dir, exist_ok=True)
+    prefix = "simulated_" if simulated else ""
+    csv_filepath = os.path.join(log_dir, prefix + "force_data.csv")
     log_force_data_to_csv(sensor, sampling_rate, csv_filepath)
-    
-    plot_filename = "force_data.png"
-    plot_path = os.path.join(log_dir, plot_filename)
-    plot_force_curve_from_csv(csv_filepath, plot_path)
 
-read_force()
+    plot_path = os.path.join(log_dir, prefix + "force_data.png")
+    title = "Force vs. Time (SIMULATED DATA)" if simulated else "Force vs. Time"
+    plot_force_curve_from_csv(csv_filepath, plot_path, title)

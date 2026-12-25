@@ -1,9 +1,8 @@
 import logging
 import time
 
-import smbus2
-import RPi.GPIO as GPIO
-
+# The top two bits of a reading are status bits; the other 14 are the bridge data.
+COUNT_MASK = 0x3FFF
 
 
 class FX29Sensor:
@@ -12,7 +11,8 @@ class FX29Sensor:
 
     """    
 
-    def __init__(self, bus_number=1, device_address=0x28, register_addr=0x06):
+    def __init__(self, bus_number=1, device_address=0x28, register_addr=0x06,
+                 bus=None, gpio=None):
         """
         Initialize the sensor.
 
@@ -24,17 +24,28 @@ class FX29Sensor:
 
             register_addr (int): The register address for force data (default is 0x06).
 
+            bus: An SMBus-like object. Defaults to the real I2C bus.
+
+            gpio: An RPi.GPIO-like module. Defaults to RPi.GPIO.
+
         """
-        self.bus = smbus2.SMBus(bus_number)
+        # Hardware libraries are imported here so the simulator runs without them.
+        if bus is None:
+            import smbus2
+            bus = smbus2.SMBus(bus_number)
+        if gpio is None:
+            import RPi.GPIO as gpio
+        self.bus = bus
+        self.gpio = gpio
         self.device_address = device_address
         self.register_addr = register_addr
         self.zero_offset = 0
         self.sensitivity = 1
         self.power_pin = 4 # GPIO 4 (PIN 7)
 
-        # # Set up GPIO
-        GPIO.setmode(GPIO.BCM)
-        GPIO.setup(self.power_pin, GPIO.OUT)
+        # Set up GPIO
+        self.gpio.setmode(self.gpio.BCM)
+        self.gpio.setup(self.power_pin, self.gpio.OUT)
 
     def read_raw_value(self):
         """
@@ -42,7 +53,7 @@ class FX29Sensor:
 
         Returns:
         
-            int: The raw 16-bit value from the sensor.
+            int: The 14-bit bridge count (0 to 16383), status bits removed.
         
         """
 
@@ -56,12 +67,17 @@ class FX29Sensor:
         # Combine the two bytes into a 16-bit result
         raw_force = (high_byte << 8) | low_byte
         # print(raw_force)
-        return raw_force
+        return raw_force & COUNT_MASK
 
 
-    def calibrate(self):
+    def calibrate(self, apply_load=None):
         """
         Calibrate the FX29 sensor. First, using no load, then applying a known force.
+
+        Args:
+
+            apply_load: Optional callback that receives the weight in Newtons.
+                The simulator uses it to "place" the weight on the sensor.
 
         Returns:
             
@@ -70,11 +86,15 @@ class FX29Sensor:
         """
 
         input("Ensure the load cell is unloaded, then press Enter...")
+        if apply_load:
+            apply_load(0.0)
         self.zero_offset = self.read_raw_value()
         print(f"The zero offset is: {self.zero_offset}")
       
         known_weight = float(input("Apply a known weight (in Newtons!) and enter the value: "))
         input("Press Enter when the weight is stable...")
+        if apply_load:
+            apply_load(known_weight)
         loaded_value = self.read_raw_value()
         
         if loaded_value != self.zero_offset:
@@ -122,9 +142,9 @@ class FX29Sensor:
     def power_up_sensor(self):
         """Power cycle the FX29 sensor."""
         
-        GPIO.output(self.power_pin, GPIO.LOW)
+        self.gpio.output(self.power_pin, self.gpio.LOW)
         time.sleep(0.1) 
-        GPIO.output(self.power_pin, GPIO.HIGH)  
+        self.gpio.output(self.power_pin, self.gpio.HIGH)  
         time.sleep(0.0001)  # Wait for 0.1ms after power-up (less than 6ms window)
     
 
@@ -154,13 +174,14 @@ class FX29Sensor:
             print(f"Received data: {[hex(b) for b in data]}")
 
             if data[0] != 0x5A:
-                print(f"Warning: Unexpected response byte: {hex(data[0])}")
-            else:
-                print("EEPROM word 02 read successfully.")
+                # Never write EEPROM based on a read that failed.
+                print(f"Error: unexpected response byte {hex(data[0])}. Nothing was written.")
+                return False
+            print("EEPROM word 02 read successfully.")
 
             # Step 4: Modify Word 02
             print("Step 4: Modifying EEPROM word 02...")
-            word_02 = (data[0] << 8) | data[2]
+            word_02 = (data[1] << 8) | data[2]  # data[0] is the response byte
             new_word_02 = (word_02 & 0x8007) | (new_address << 3) | (0b011 << 10)
             print(f"Modified EEPROM word 02: {hex(new_word_02)}")
 
@@ -184,6 +205,7 @@ class FX29Sensor:
             print("Sensor restarted.")
 
             print(f"I2C address changed successfully from {hex(old_address)} to {hex(new_address)}.")
+            return True
 
 
         except Exception as e:

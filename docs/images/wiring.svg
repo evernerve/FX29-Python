@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="960" height="400" rx="12" fill="#0d1117"/>
+<rect x="40" y="40" width="200" height="320" rx="12" fill="#161b22" stroke="#30363d"/>
+<text x="140" y="74" fill="#e6edf3" font-size="18" font-weight="700" text-anchor="middle">Raspberry Pi</text>
+<text x="140" y="96" fill="#8b949e" font-size="13" text-anchor="middle">I²C bus 1</text>
+<rect x="720" y="40" width="200" height="320" rx="12" fill="#161b22" stroke="#30363d"/>
+<text x="820" y="74" fill="#e6edf3" font-size="18" font-weight="700" text-anchor="middle">FX29 load cell</text>
+<text x="820" y="96" fill="#8b949e" font-size="13" text-anchor="middle">default address 0x28</text>
+<line x1="240" y1="150" x2="720" y2="150" stroke="#58a6ff" stroke-width="3"/>
+<circle cx="240" cy="150" r="6" fill="#58a6ff"/><circle cx="720" cy="150" r="6" fill="#58a6ff"/>
+<text x="226" y="155" fill="#e6edf3" font-size="14" text-anchor="end">pin 3 · GPIO2</text>
+<text x="734" y="155" fill="#e6edf3" font-size="14">SDA</text>
+<text x="480" y="140" fill="#8b949e" font-size="13" text-anchor="middle">I²C data</text>
+<line x1="240" y1="206" x2="720" y2="206" stroke="#3fb950" stroke-width="3"/>
+<circle cx="240" cy="206" r="6" fill="#3fb950"/><circle cx="720" cy="206" r="6" fill="#3fb950"/>
+<text x="226" y="211" fill="#e6edf3" font-size="14" text-anchor="end">pin 5 · GPIO3</text>
+<text x="734" y="211" fill="#e6edf3" font-size="14">SCL</text>
+<text x="480" y="196" fill="#8b949e" font-size="13" text-anchor="middle">I²C clock</text>
+<line x1="240" y1="262" x2="720" y2="262" stroke="#e3b341" stroke-width="3"/>
+<circle cx="240" cy="262" r="6" fill="#e3b341"/><circle cx="720" cy="262" r="6" fill="#e3b341"/>
+<text x="226" y="267" fill="#e6edf3" font-size="14" text-anchor="end">pin 7 · GPIO4</text>
+<text x="734" y="267" fill="#e6edf3" font-size="14">VDD</text>
+<text x="480" y="252" fill="#8b949e" font-size="13" text-anchor="middle">power, switched for address change</text>
+<line x1="240" y1="318" x2="720" y2="318" stroke="#8b949e" stroke-width="3"/>
+<circle cx="240" cy="318" r="6" fill="#8b949e"/><circle cx="720" cy="318" r="6" fill="#8b949e"/>
+<text x="226" y="323" fill="#e6edf3" font-size="14" text-anchor="end">pin 6 · GND</text>
+<text x="734" y="323" fill="#e6edf3" font-size="14">GND</text>
+<text x="480" y="308" fill="#8b949e" font-size="13" text-anchor="middle">ground</text>
+</svg>

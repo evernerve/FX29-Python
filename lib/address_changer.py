@@ -1,18 +1,8 @@
 import logging
-import os
 from time import sleep
 from lib.FX29Sensor import FX29Sensor
 
-# LOGGING
-log_dir = "logs"
-os.makedirs(log_dir, exist_ok=True)
-logging.basicConfig(
-    filename=os.path.join(log_dir, "sensor_address_change.log"),
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s"
-)
-
-def change_sensor_address():
+def change_sensor_address(**hardware):
     logging.info("address_changer started.")
     
     default_old_address = 0x28
@@ -35,14 +25,16 @@ def change_sensor_address():
     try:
         new_address = int(new_address_input, 16)
         logging.info(f"User entered new address: {hex(new_address)}.")
+        if not 0x08 <= new_address <= 0x77:
+            raise ValueError("outside the 7-bit address range")
     except ValueError:
         logging.error("Invalid hex address entered for new address. Exiting.")
-        print("Invalid hex address entered. Exiting...")
+        print("Invalid address: use a hex value from 0x08 to 0x77. Exiting...")
         return
 
     # Initialize the sensor
     try:
-        sensor = FX29Sensor(device_address=old_address)
+        sensor = FX29Sensor(device_address=old_address, **hardware)
     except Exception as e:
         logging.error(f"Failed to initialize sensor at {hex(old_address)}. Error: {e}")
         print("Failed to initialize the sensor. Exiting...")
@@ -59,5 +51,3 @@ def change_sensor_address():
         print("Error when changing the address: " + str(e))
 
     logging.info("address_changer completed.")
-
-change_sensor_address()

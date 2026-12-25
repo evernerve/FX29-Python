@@ -1,0 +1,5 @@
+logs/
+*.log
+.sensor/
+__pycache__/
+.pytest_cache/

@@ -1,17 +1,15 @@
 import time
 import logging
-import sys
 import os
-import numpy as np
 
-from lib.FX29Sensor import FX29Sensor
+from lib.FX29Sensor import FX29Sensor, COUNT_MASK
 
  
-def sanity_check_sensors(addresses):
+def sanity_check_sensors(addresses, **hardware):
     """
-    Reads the sensor N times at each address and checks whether
-    at least 2 readings differ. If that is true, the sensor
-    is deemed 'working properly'.
+    Reads the sensor 5 times at each address. A sensor passes if every
+    read succeeds and the mean is not stuck at the bottom or top of the
+    14-bit range.
     """
     print("Starting sensor sanity check...\n")
 
@@ -19,7 +17,7 @@ def sanity_check_sensors(addresses):
     for address in addresses:
         print(f"Checking sensor at address {hex(address)}")
         try:
-            sensor = FX29Sensor(device_address=address)
+            sensor = FX29Sensor(device_address=address, **hardware)
         except Exception as e:
             print(f"  [ERROR] Could not initialize sensor at {hex(address)}: {e}")
             continue
@@ -43,19 +41,21 @@ def sanity_check_sensors(addresses):
             results[hex(address)] = "no values"
         else:
             mean_reading = sum(readings) / len(readings)
-            if mean_reading not in [49152, 65535]:
+            if mean_reading not in [0, COUNT_MASK]:
                 print(f"  [PASS] Sensor at {hex(address)} is working properly.\n")
                 results[hex(address)] = f"works"
             else:
-                print(f"  [FAIL] Sensor at {hex(address)} did NOT produce 2 distinct readings.\n")
+                print(f"  [FAIL] Sensor at {hex(address)} returned a stuck value.\n")
                 results[hex(address)] = f"bad values, {readings[0]}"
     
     print("\nSensor sanity check results:", results)
     logging.info(f"Sensor sanity check results: {results}")
+    return results
 
 
 def main():
     # Optional: configure logging if desired
+    os.makedirs("logs", exist_ok=True)
     logging.basicConfig(
         filename="logs/sensor_sanity_check.log",
         level=logging.INFO,
@@ -67,9 +67,6 @@ def main():
         0x11, 0x12, 0x14, 0x15,
         0x31, 0x32, 0x34, 0x35
     ]
-
-    # Define a default sampling rate for reading the sensor
-    sampling_rate = 0.1  # seconds between readings
 
     # Run the sanity check
     sanity_check_sensors(sensor_addresses)
