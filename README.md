@@ -8,7 +8,7 @@
 [![Python 3](https://img.shields.io/badge/Python-3-7DA2FF.svg)](#try-it-without-hardware)
 [![Raspberry Pi over I²C](https://img.shields.io/badge/Raspberry_Pi-I²C-7DA2FF.svg)](#run-on-a-raspberry-pi)
 [![Runs without hardware](https://img.shields.io/badge/simulator-built_in-7DA2FF.svg)](#try-it-without-hardware)
-[![Not hardware tested](https://img.shields.io/badge/hardware-not_tested-FF9A4D.svg)](#limitations)
+[![Original driver tested on hardware](https://img.shields.io/badge/original_driver-tested_on_hardware-7DA2FF.svg)](#limitations)
 
 [**Try it now**](#try-it-without-hardware) · [Demo](#demo) · [Address change](#changing-the-address) · [Limitations](#limitations)
 
@@ -126,7 +126,7 @@ The tests run against the simulator. They check the software logic, not electric
 
 ## Limitations
 
-- **Not hardware tested** since the restoration.
+- **Hardware testing.** The original driver was developed and tested on real FX29 sensors with a Raspberry Pi. The later fixes, including the reworked address change, have only run on the simulator, so check them on your setup first.
 - **Status bits** are removed from readings. A diagnostic condition is logged as a warning, not treated as an error, because the saved calibration shows the original sensor reporting one.
-- **Address change writes to the sensor's EEPROM.** It follows TE's application note for its digital pressure sensors, which does not list the FX29, and has only run against the simulator. A wrong write can leave a sensor unreachable.
+- **Address change writes to the sensor's EEPROM.** It follows TE's application note for its digital pressure sensors, which does not list the FX29. A wrong write can leave a sensor unreachable.
 - The load pattern in the simulator is made up. [docs/SENSOR_MODEL.md](docs/SENSOR_MODEL.md) lists what the model covers and leaves out.
