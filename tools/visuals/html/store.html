@@ -1,0 +1,38 @@
+<!doctype html><html data-theme="dark"><meta charset="utf-8"><link rel="stylesheet" href="fx29.css">
+<style>
+:root[data-theme] { --bg: #05070A; --ink: #F5F7FA; --soft: #B6BFCA; --a: #7DA2FF; --b: #FF9A4D; }
+html, body { width: 1290px; height: 2796px; background: #05070A; overflow: hidden; }
+img { position: absolute; inset: 0; width: 1290px; height: 2796px; }
+.card { position: absolute; inset: 0; display: none; }
+.big { position: absolute; left: 96px; top: 190px; font-size: 142px; font-weight: 750; letter-spacing: -.045em; line-height: 1; white-space: nowrap; }
+.sub { position: absolute; left: 102px; top: 520px; width: 1080px; font-size: 54px; line-height: 1.35; letter-spacing: -.015em; color: var(--soft); }
+.foot { position: absolute; left: 102px; bottom: 90px; font-size: 40px; color: var(--soft); }
+.num { position: absolute; left: 90px; top: 700px; font-size: 290px; font-weight: 750; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.num small { font-size: 120px; font-weight: 600; color: var(--soft); margin-left: 24px; letter-spacing: 0; }
+.tag { position: absolute; transform: translate(-50%, -50%); font: 700 46px "JetBrains Mono", monospace; padding: 12px 26px; border-radius: 18px; background: var(--a); color: #05070A; }
+svg text { fill: var(--ink); } svg .s { fill: var(--soft); } svg .m { font-family: "JetBrains Mono", monospace; font-weight: 700; }
+</style>
+<div class="card" id="c1"><img src="../out/3d/portrait-size.png"><div class="big">Force, under<br>20 mm across</div><div class="sub">TE's FX29 load cell, read from Python over four wires.</div><div class="foot">3D model from datasheet dimensions</div></div>
+<div class="card" id="c2"><img src="../out/3d/portrait-press.png"><i style="position:absolute;inset:0;background:linear-gradient(#020305 38%,transparent 52%)"></i><div class="big">Press it.<br>Read newtons.</div><div class="sub">One known weight calibrates it.</div><div class="foot">Simulated reading, real driver code</div></div>
+<div class="card" id="c3"><div class="big">You have 6 ms<br>to rename it</div><div class="sub">The driver opens the sensor right after power-on and gives it a new address.</div><svg width="1290" height="2796"></svg><div class="foot">Timing recorded from the driver, simulated sensor</div></div>
+<div class="card" id="c4" style="background:#0b0e12"><img style="filter:brightness(1.45);top:-110px" src="../out/3d/portrait-array.png"><i style="position:absolute;inset:0;background:linear-gradient(transparent 84%,#0b0e12 95%)"></i><div class="big">Eight sensors.<br>One bus.</div><div class="sub">Each answers to its own address.</div><div id="tags"></div><div class="foot">3D model from datasheet dimensions</div></div>
+<script src="trace.js"></script><script src="array-portrait.js"></script>
+<script>
+const n = new URLSearchParams(location.search).get('n') || 1; document.getElementById('c' + n).style.display = 'block';
+const hx = v => '0x' + v.toString(16).toUpperCase().padStart(2, '0');
+SPOTS.forEach(([x, y], i) => { const e = document.createElement('div'); e.className = 'tag'; e.textContent = hx([0x11, 0x12, 0x14, 0x15, 0x31, 0x32, 0x34, 0x35][i]); e.style.left = x * 1290 + 'px'; e.style.top = y * 2796 - 128 + 'px'; document.getElementById('tags').appendChild(e); });
+// vertical time axis, real milliseconds
+const NS = 'http://www.w3.org/2000/svg', g = document.querySelector('#c3 svg');
+const E = (t, a, s) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (s) e.textContent = s; g.appendChild(e); };
+const Y = ms => 850 + ms / 75 * 1560, bus = TRACE.events.filter(e => e.data);
+const bar = (a, b, c) => E('rect', { x: 102, y: Y(a) + 3, width: 190, height: Y(b) - Y(a) - 6, rx: 22, fill: c });
+bar(bus[0].t1, bus[3].t1, '#7DA2FF59'); bar(bus[3].t1, bus[3].t1 + 15, '#7DA2FF'); bar(bus[3].t1 + 15, bus[4].t1, '#7DA2FF59'); bar(bus[4].t1, bus[4].t1 + 15, '#7DA2FF'); bar(bus[4].t1 + 15, 74.9, '#7DA2FF59');
+E('rect', { x: 78, y: Y(0), width: 1134, height: Y(6) - Y(0), rx: 26, fill: '#FF9A4D33' });
+E('rect', { x: 102, y: Y(0) + 3, width: 190, height: Y(bus[0].t0) - Y(0) - 3, rx: 18, fill: '#FF9A4D' });
+E('text', { x: 1186, y: Y(3) + 16, 'font-size': 46, 'font-weight': 650, 'text-anchor': 'end', style: 'fill:#FF9A4D' }, '6 ms window');
+[[0, 'opens it'], [1, 'reads its settings'], [3, 'writes the new address'], [4, 'closes and signs']].forEach(([i, s]) => { const y = Y(bus[i].t0); E('path', { d: `M300,${y} H350`, stroke: '#F5F7FA', 'stroke-width': 5, 'stroke-linecap': 'round' }); E('text', { x: 380, y: y + 20, 'font-size': 60, class: 'm' }, hx(bus[i].data[0])); if (i) E('text', { x: 550, y: y + 18, 'font-size': 48, class: 's' }, s); else E('text', { x: 550, y: y + 18, 'font-size': 48, class: 's' }, s); });
+E('text', { x: 380, y: Y(33), 'font-size': 42, class: 's' }, 'saving takes 15 ms'); E('text', { x: 380, y: Y(58.5), 'font-size': 42, class: 's' }, 'signing takes 15 ms');
+E('text', { x: 102, y: Y(75) + 100, 'font-size': 52, class: 's' }, 'Restart. Now it answers to'); E('text', { x: 780, y: Y(75) + 102, 'font-size': 64, class: 'm', style: 'fill:#7DA2FF' }, '0x31');
+// press card
+const c2 = document.getElementById('c2'), d = document.createElement('div'); d.className = 'num'; d.innerHTML = Math.max(...TRACE.press.map(p => p[1])).toFixed(1) + '<small>N</small>'; c2.appendChild(d);
+</script></html>

@@ -1,0 +1,41 @@
+<!doctype html><html data-theme="light"><meta charset="utf-8"><link rel="stylesheet" href="fx29.css">
+<h1>Four wires, one of them a switch</h1>
+<p class="lead">Powering the sensor from a GPIO pin lets the driver restart it, which is how its address is changed.</p>
+<svg width="1600" height="900"></svg><script src="draw.js"></script>
+<script>
+const SOFT = 'var(--soft)', sh = { style: 'filter:drop-shadow(0 14px 26px #10181424)' };
+const C = { r: '#D5372C', y: '#E9A90C', w: '#FFFFFF', k: '#23262A' };
+// Raspberry Pi header, pins 1 to 10
+rect(80, 262, 400, 520, 'var(--card)', 24, sh);
+text(112, 308, 'Raspberry Pi', 23, { w: 650 }); text(112, 338, 'First ten header pins', 18, { c: SOFT });
+const P = i => ({ x: i % 2 ? 420 : 372, y: 404 + (4 - Math.floor((i - 1) / 2)) * 78 });     // odd pins face the sensor
+rect(346, 374, 100, 372, 'var(--ink)', 12);
+for (let i = 1; i <= 10; i++) { const p = P(i), on = [3, 5, 7, 9].includes(i); el('circle', { cx: p.x, cy: p.y, r: 13, fill: on ? '#F2C14E' : 'var(--soft)' }); text(p.x, p.y + 6, i, 16, { a: 'middle', w: 700, c: on ? '#101814' : 'var(--bg)' }); }
+[[3, 'SDA', 'GPIO2'], [5, 'SCL', 'GPIO3'], [7, 'Power switch', 'GPIO4'], [9, 'Ground', '']].forEach(([i, a, b]) => { text(328, P(i).y + (b ? -3 : 7), a, 21, { a: 'end', w: 650 }); if (b) text(328, P(i).y + 21, b, 17, { a: 'end', c: SOFT }); });
+// sensor, top view, drawn from the datasheet outline
+const sx = 1330, sy = 520, k = 13.2;
+rect(1000, 262, 520, 520, 'var(--card)', 24, sh);
+text(1032, 308, 'FX29 load cell', 23, { w: 650 }); text(1032, 338, 'Answers to 0x28 until you change it', 18, { c: SOFT });
+const cx = 1054, Q = { 4: 490, 3: 510, 2: 530, 1: 550 };
+// wires: pin -> connector pin (datasheet page 12: 4 red V+, 3 yellow SCL, 2 white SDA, 1 black V-)
+const route = [[3, 2, C.w, 800, 'white'], [5, 3, C.y, 860, 'yellow'], [7, 4, C.r, 690, 'red'], [9, 1, C.k, 874, 'black']];
+const Y = { 1: 442, 2: 494, 3: 546, 4: 598 }; Object.assign(Q, Y);
+route.forEach(([pi, pin, c, mx]) => {
+  const a = P(pi), y = Q[pin], up = y > a.y ? 1 : -1,  r = Math.min(16, Math.abs(y - a.y) / 2);
+  const d = `M${a.x + 13},${a.y} H${mx - r} Q${mx},${a.y} ${mx},${a.y + up * r} V${y - up * r} Q${mx},${y} ${mx + r},${y} H1090`;
+  line(d, 'var(--bg)', 15, { 'stroke-linecap': 'butt' }); line(d, 'var(--faint)', 9, { 'stroke-linecap': 'butt' }); line(d, c, 6.5, { 'stroke-linecap': 'butt' });
+});
+rect(1034, 418, 58, 204, '#ECE7D8', 8, { stroke: '#B9B29C', 'stroke-width': 2 });
+[4, 3, 2, 1].forEach(p => text(1063, Q[p] + 7, p, 20, { a: 'middle', w: 700, c: '#101814' }));
+[1, 2, 3, 4].forEach((p, i) => { const c = [C.k, C.w, C.y, C.r][i], y1 = Q[p], y2 = sy - 13 + i * 8.7; const d = `M1092,${y1} C1150,${y1} 1140,${y2} 1215,${y2}`; line(d, 'var(--faint)', 9.5, { 'stroke-linecap': 'butt' }); line(d, c, 7.5, { 'stroke-linecap': 'butt' }); });
+const cut = -(19.4 - 9.85), fx = 19.12 - 9.85;    // seen with the cable on the left
+el('clipPath', { id: 'q' }).appendChild(el('path', { d: `M${sx - 12 * k},${sy + 12 * k} H${sx + fx * k} V${sy + cut * k} H${sx - 12 * k} Z` }));
+const g = el('g', { 'clip-path': 'url(#q)' });
+const gr = el('linearGradient', { id: 'm', x1: 0, y1: 0, x2: 1, y2: 1 }); el('stop', { offset: 0, 'stop-color': '#5B6167' }, undefined, gr); el('stop', { offset: 1, 'stop-color': '#25282C' }, undefined, gr);
+const ring = (r, f) => el('circle', { cx: sx, cy: sy, r: r * k, fill: f }, undefined, g);
+ring(9.85, 'url(#m)'); ring(6.1, '#17191B'); ring(4.1, 'url(#m)'); ring(3.4, '#2B2F33'); ring(1.9, '#7D848B');
+[['V+', 4], ['SCL', 3], ['SDA', 2], ['V−', 1]].forEach(([s, p]) => text(1018, Q[p] - 9, s, 18, { a: 'end', w: 650 }));
+[['red', 4], ['yellow', 3], ['white', 2], ['black', 1]].forEach(([s, p]) => text(968, Q[p] - 9, s, 17, { a: 'end', c: SOFT }));
+text(1032, 712, 'Needs 2.7 to 5.5 V and about 3 mA', 19, { w: 600 }); text(1032, 742, 'Up to 1 m of cable on the digital version', 18, { c: SOFT });
+text(80, 846, 'Reading force needs GPIO4 switched on first; the driver only switches it during an address change. Pinout: FX29 datasheet, page 12.', 17, { c: SOFT });
+</script></html>

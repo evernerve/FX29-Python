@@ -1,0 +1,31 @@
+<!doctype html><html data-theme="light"><meta charset="utf-8"><link rel="stylesheet" href="fx29.css">
+<h1>Two bytes carry one force</h1>
+<p class="lead">Two status bits, then a 14-bit count. The driver turns the count into newtons.</p>
+<svg width="1600" height="900"></svg>
+<script src="trace.js"></script><script src="draw.js"></script>
+<script>
+const SOFT = 'var(--soft)', n = TRACE.press[100][0], X = 80, W = 90, Y = 290, bits = n.toString(2).padStart(16, '0');
+[...bits].forEach((b, i) => {
+  const s = i < 2, x = X + i * W;
+  rect(x + 3, Y, W - 6, 104, s ? 'var(--b)' : 'var(--a)', 14);
+  text(x + W / 2, Y + 67, b, 44, { a: 'middle', mono: 1, w: 700, c: 'var(--bg)' });
+  text(x + W / 2, Y - 16, 15 - i, 17, { a: 'middle', c: SOFT });
+});
+const br = (a, b, s, c) => { const x = X + a * W + 6, z = X + b * W - 6; line(`M${x},${Y + 120} v10 H${z} v-10`, c, 2.5); text((x + z) / 2, Y + 162, s, 21, { a: 'middle', w: 650, c }); };
+br(0, 2, 'Status', 'var(--b)'); br(2, 16, `Count, ${n.toLocaleString('en')}`, 'var(--a)');
+line(`M${X + 8 * W},${Y - 44} V${Y - 8}`, 'var(--faint)', 2);
+text(X + 8 * W - 14, Y - 44, 'first byte', 17, { a: 'end', c: SOFT }); text(X + 8 * W + 14, Y - 44, 'second byte', 17, { c: SOFT });
+// status meanings
+rect(80, 540, 500, 250, 'var(--card)', 24, { style: 'filter:drop-shadow(0 14px 26px #1018141c)' });
+text(112, 586, 'What the status says', 23, { w: 650 });
+[['00', 'Fresh reading'], ['01', 'In command mode'], ['10', 'Same reading as last time'], ['11', 'Fault']].forEach(([a, b], i) => {
+  text(112, 632 + i * 40, a, 20, { mono: 1, w: 700, c: 'var(--b)' }); text(162, 632 + i * 40, b, 20); });
+// arithmetic
+rect(620, 540, 900, 250, 'var(--card)', 24, { style: 'filter:drop-shadow(0 14px 26px #1018141c)' });
+text(652, 586, 'From count to newtons', 23, { w: 650 });
+const step = (x, big, small, c) => { text(x, 690, big, 46, { a: 'middle', w: 700, c: c || 'var(--ink)' }); text(x, 732, small, 18, { a: 'middle', c: SOFT }); };
+const op = (x, s) => text(x, 688, s, 34, { a: 'middle', c: SOFT });
+text(664, 688, '(', 46, { a: 'middle', c: SOFT }); text(1000, 688, ')', 46, { a: 'middle', c: SOFT }); step(738, n.toLocaleString('en'), 'count'); op(832, '−'); step(922, '1,000', 'zero'); op(1034, '×'); step(1152, TRACE.sensitivity.toFixed(5), 'newtons per count'); op(1272, '=');
+step(1400, ((n - 1000) * TRACE.sensitivity).toFixed(1) + ' N', 'force', 'var(--a)');
+text(80, 846, 'Simulated reading of 140 N on a 50 lbf sensor. Bit layout: FX29 datasheet, page 10. Status meanings: ZSC31014 datasheet.', 17, { c: SOFT });
+</script></html>

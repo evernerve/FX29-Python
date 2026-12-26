@@ -1,0 +1,10 @@
+@import "tokens.css";
+:root { --a: #2F63F5; --b: #E8590C; --aw: #2F63F51c; --bw: #E8590C24; }
+[data-theme=dark] { --a: #7DA2FF; --b: #FF9A4D; --aw: #7DA2FF24; --bw: #FF9A4D2e; }
+[data-theme=blueprint] { --a: #FFD166; --b: #FF8A75; }
+html { background: var(--bg); }
+body { position: relative; overflow: hidden; }
+svg { position: absolute; inset: 0; }
+svg text { fill: var(--ink); font-family: Inter, sans-serif; }
+h1 { position: absolute; left: 80px; top: 72px; white-space: nowrap; }
+.lead { position: absolute; left: 80px; top: 152px; }

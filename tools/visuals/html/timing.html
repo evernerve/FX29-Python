@@ -1,0 +1,81 @@
+<!doctype html><html data-theme="light"><meta charset="utf-8"><link rel="stylesheet" href="fx29.css">
+<h1>You get 6 ms to ask for a new address</h1>
+<p class="lead">Miss the window after power-on and the sensor just measures until the next restart.</p>
+<svg width="1600" height="1180"></svg>
+<script src="trace.js"></script><script src="draw.js"></script>
+<script>
+const ev = TRACE.events, bus = ev.filter(e => e.data);
+const off = ev.filter(e => e.kind === 'power' && !e.on)[1].t0;           // second power-off
+const X0 = 280, K = 13.6, x = t => X0 + t * K, XE = x(off), XB = XE + 78;   // XB: power back on
+const END = 1520, SOFT = 'var(--soft)';
+const R = { power: 322, bus: 408, state: 512, addr: 598 };
+// the window
+rect(x(0), 262, 6 * K, 386, 'var(--bw)', 10);
+text(x(6) + 12, 281, '6 ms window, listening for 0xA0', 19, { w: 650, c: 'var(--b)' });
+// row names
+[['Power', 'GPIO4', R.power], ['I²C bus', 'commands', R.bus], ['Sensor', 'what it is doing', R.state], ['Address', 'what it answers to', R.addr]]
+  .forEach(([a, b, y]) => { text(80, y - 3, a, 21, { w: 650 }); text(80, y + 20, b, 17, { c: SOFT }); });
+// power
+const hi = R.power - 20, lo = R.power + 18;
+line(`M${x(0) - 24},${lo} H${x(0)} V${hi} H${XE} V${lo} H${XE + 24}`, 'var(--ink)', 3);
+line(`M${XB - 24},${lo} H${XB} V${hi} H${END}`, 'var(--ink)', 3);
+[XE + 33, XE + 42].forEach(q => line(`M${q - 4},${lo + 9} L${q + 4},${lo - 9}`, 'var(--ink)', 2));
+text((XE + XB) / 2, lo + 34, 'off 100 ms', 17, { a: 'middle', c: SOFT });
+// bus bursts
+line(`M${x(0)},${R.bus + 30} H${XE}`, 'var(--line)', 2.5);
+line(`M${XB},${R.bus + 30} H${END}`, 'var(--line)', 2.5);
+bus.forEach(b => rect(x(b.t0), R.bus - 14, Math.max((b.t1 - b.t0) * K, 5), 44, b.kind === 'read' ? 'var(--b)' : 'var(--a)', 1.5));
+const lab = (t, dx, top, sub, o = {}) => { text(x(t) + dx, R.bus + 1, top, 18, { w: 650, mono: 1, ...o }); text(x(t) + dx, R.bus + 22, sub, 17, { c: SOFT }); };
+lab(bus[0].t1, 10, hex(bus[0].data[0]), 'open');
+lab(bus[1].t1, 10, hex(bus[1].data[0]), 'read word 2');
+lab(bus[3].t1, 10, hex(bus[3].data[0]), 'write word 2, new address inside');
+text(x(bus[2].t0) - 7, R.bus + 1, 'reply', 17, { a: 'end', w: 650, c: 'var(--b)' });
+lab(bus[4].t1, 10, hex(bus[4].data[0]), 'close and sign');
+// sensor states
+const st = (a, b, name, fill, c, sub) => { rect(a, R.state - 21, b - a - 3, 46, fill, 9); if (name) text((a + b) / 2 - 1, R.state + 8, name, 18, { a: 'middle', w: 600, c }); };
+const W = 15;                                                               // ms, conditioner datasheet
+st(x(0), x(bus[0].t1), '', 'var(--b)');
+st(x(bus[0].t1), x(bus[3].t1), 'Command mode', 'var(--aw)', 'var(--a)');
+st(x(bus[3].t1), x(bus[3].t1 + W), 'Saving, 15 ms', 'var(--a)', 'var(--bg)');
+st(x(bus[3].t1 + W), x(bus[4].t1), 'Margin', 'var(--aw)', 'var(--a)');
+st(x(bus[4].t1), x(bus[4].t1 + W), 'Signing, 15 ms', 'var(--a)', 'var(--bg)');
+st(x(bus[4].t1 + W), XE, 'Margin', 'var(--aw)', 'var(--a)');
+st(XB, END, 'Ready', 'var(--aw)', 'var(--a)');
+// address
+const ad = (a, b, s, on) => { rect(a, R.addr - 21, b - a - 3, 46, on ? 'var(--a)' : 'var(--card)', 9, on ? {} : { stroke: 'var(--line)', 'stroke-width': 2 }); text((a + b) / 2, R.addr + 9, s, 20, { a: 'middle', mono: 1, w: 700, c: on ? 'var(--bg)' : 'var(--ink)' }); };
+ad(x(0), XE, hex(bus[0].address), false);
+ad(XB, END, '0x31', true);
+// time axis
+for (let t = 0; t <= 70; t += 10) { line(`M${x(t)},656 v8`, 'var(--faint)', 2); text(x(t), 686, t + (t ? '' : ' ms'), 17, { a: 'middle', c: SOFT }); }
+line(`M${XE},656 v8`, 'var(--faint)', 2); text(XE, 686, '75', 17, { a: 'middle', c: SOFT }); line(`M${XB},656 v8`, 'var(--faint)', 2); text(XB, 686, '175', 17, { a: 'middle', c: SOFT });
+
+// zoom on the first command
+const Z = { x: 80, w: 1440, y: 800, h: 320 };
+el('polygon', { points: `${x(bus[0].t0) - 1},656 ${x(bus[0].t1) + 1},656 ${Z.x + Z.w},${Z.y - 52} ${Z.x},${Z.y - 52}`, fill: 'var(--aw)', opacity: .45 });
+rect(Z.x, Z.y - 52, Z.w, Z.h, 'var(--card)', 24, { style: 'filter:drop-shadow(0 14px 26px #10181422)' });
+text(Z.x + 32, Z.y - 10, 'The command that opens it, bit by bit', 23, { w: 650 });
+text(Z.x + Z.w - 32, Z.y - 10, '0.38 ms at 100 kHz', 18, { a: 'end', c: SOFT });
+const bytes = [bus[0].address << 1, ...bus[0].data], bits = [];
+bytes.forEach((b, i) => { for (let k = 7; k >= 0; k--) bits.push({ v: b >> k & 1, i }); bits.push({ v: 0, i, ack: 1 }); });
+const bx = Z.x + 120, bw = (Z.w - 172) / (bits.length + 1.4), clk = Z.y + 60, dat = Z.y + 134, H = 34;
+text(Z.x + 32, clk + 24, 'SCL', 19, { w: 650 }); text(Z.x + 32, dat + 24, 'SDA', 19, { w: 650 });
+let c = `M${bx - 26},${clk} H${bx + bw * .45} V${clk + H}`, d = `M${bx - 26},${dat} H${bx + bw * .15} V${dat + H}`, last = 0;
+const s0 = bx + bw * .7;
+bits.forEach((b, n) => {
+  const q = s0 + n * bw;
+  c += ` H${q + bw * .25} V${clk} H${q + bw * .75} V${clk + H}`;
+  if (b.ack) rect(q, clk - 8, bw, dat + H + 8 - clk + 8, 'var(--bw)', 6);
+  if (b.v !== last) { d += ` H${q + 2} V${b.v ? dat : dat + H}`; last = b.v; }
+  text(q + bw / 2, dat + H + 28, b.ack ? 'A' : b.v, 17, { a: 'middle', mono: 1, w: b.ack ? 700 : 500, c: b.ack ? 'var(--b)' : 'var(--ink)' });
+});
+const e = s0 + bits.length * bw;
+c += ` H${e + bw * .25} V${clk} H${e + bw}`; d += ` H${e + bw * .5} V${dat} H${e + bw}`;
+line(c, 'var(--ink)', 2.5); line(d, 'var(--a)', 3);
+bytes.forEach((b, i) => {
+  const a = s0 + i * 9 * bw + 3, z = a + 8 * bw - 6, y = dat + H + 42;
+  line(`M${a},${y} v7 H${z} v-7`, 'var(--faint)', 2);
+  text((a + z) / 2, y + 32, i ? hex(b) : `${hex(bus[0].address)} + write`, 19, { a: 'middle', mono: 1, w: 700 });
+});
+text(80, 1116, 'The window is 1.5 ms on a sensor whose memory is locked.', 17, { c: SOFT });
+text(80, 1142, 'Times are what the driver sends, recorded from its code against the simulated sensor. The 15 ms steps come from the ZSC31014 datasheet. A is the sensor’s acknowledge.', 17, { c: SOFT });
+</script></html>

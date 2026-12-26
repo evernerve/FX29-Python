@@ -1,0 +1,73 @@
+<!doctype html><html data-theme="light"><meta charset="utf-8"><link rel="stylesheet" href="fx29.css">
+<svg width="1600" height="1131"></svg><script src="draw.js"></script>
+<script>
+const U = 1600 / 420, S = 5 * U, INK = 'var(--ink)', V = 3, T = 1.25;
+const thin = (d, m) => line(d, INK, T, m), vis = d => line(d, INK, V), centre = d => line(d, INK, T, { 'stroke-dasharray': '18 4 3 4' }), hid = d => line(d, INK, 1.75, { 'stroke-dasharray': '8 4' });
+const t = (x, y, s, z = 18, o = {}) => text(x, y, s, z, o);
+const head = (x, y, a) => el('polygon', { points: '0,0 -13,-2.3 -13,2.3', transform: `translate(${x},${y}) rotate(${a})`, fill: INK });
+function dimH(x1, x2, y, s, from1, from2) { [[x1, from1], [x2, from2]].forEach(([x, f]) => thin(`M${x},${f + Math.sign(y - f) * 8} V${y + Math.sign(y - f) * 8}`)); thin(`M${x1},${y} H${x2}`); head(x1, y, 180); head(x2, y, 0); t((x1 + x2) / 2, y - 9, s, 19, { a: 'middle' }); }
+function dimV(y1, y2, x, s, f1, f2, out) {
+  if (out) { [y1, y2].forEach(y => thin(`M${f1 + 8},${y} H${x + 8}`)); thin(`M${x},${y1 - 30} V${y2 + 30}`); head(x, y1, 90); head(x, y2, -90); t(x + 12, y1 - 12, s, 19); return; }
+  [[y1, f1], [y2, f2]].forEach(([y, f]) => thin(`M${f + Math.sign(x - f) * 8},${y} H${x + Math.sign(x - f) * 8}`));
+  if (out) { thin(`M${x},${y1 - 34} V${y1}`); thin(`M${x},${y2} V${y2 + 34}`); head(x, y1, 90); head(x, y2, -90); thin(`M${x},${y1} V${y2}`); }
+  else { thin(`M${x},${y1} V${y2}`); head(x, y1, -90); head(x, y2, 90); }
+  el('text', { transform: `translate(${x - 9},${(y1 + y2) / 2}) rotate(-90)`, 'font-size': 19, 'text-anchor': 'middle', 'font-weight': 450 }, s);
+}
+// sheet frame: 20 mm binding edge, 10 mm elsewhere
+rect(20 * U, 10 * U, 390 * U, 277 * U, 'none', 0, { stroke: INK, 'stroke-width': V });
+const cx = 440, L = -(19.12 - 9.85), B = 19.40 - 9.85, R = 9.85, base = 372, py = 742;
+const X = v => cx + v * S, Z = v => base - v * S, PY = v => py - v * S;
+// ---- front view
+vis(`M${X(L)},${Z(0)} V${Z(4.95)} H${X(R)} V${Z(0)} Z`);
+vis(`M${X(-1.9)},${Z(4.95)} V${Z(5.23)} Q${X(-1.7)},${Z(5.4)} ${X(-1.2)},${Z(5.45)} H${X(1.2)} Q${X(1.7)},${Z(5.4)} ${X(1.9)},${Z(5.23)} V${Z(4.95)}`);
+const ch = Math.sqrt(R * R - B * B); [-ch, ch].forEach(v => vis(`M${X(v)},${Z(0)} V${Z(4.95)}`));
+hid(`M${X(-6.1)},${Z(4.95)} V${Z(3.55)} H${X(-4.1)} V${Z(4.78)}`); hid(`M${X(6.1)},${Z(4.95)} V${Z(3.55)} H${X(4.1)} V${Z(4.78)}`);
+centre(`M${cx},${Z(5.45) - 26} V${Z(0) + 26}`);
+const cz = 4.95 - 2.9, xb = X(R) + 120, xe = 872, rr = .33;
+const cable = (y, h) => { vis(`M${X(R)},${y - h} H${xb} M${X(R)},${y + h} H${xb} M${xb + 22},${y - h} H${xe - 60} M${xb + 22},${y + h} H${xe - 60}`); [xb, xb + 22].forEach(q => thin(`M${q + 5},${y - h - 12} L${q - 5},${y + h + 12}`)); };
+cable(Z(cz), rr * S); vis(`M${xe - 60},${Z(cz) - 24} H${xe} V${Z(cz) + 24} H${xe - 60} Z`);
+dimV(Z(5.45), Z(0), X(L) - 96, '5.45 ±0.10', X(-1.9), X(L)); dimV(Z(4.95), Z(0), X(L) - 42, '4.95', X(L), X(L));
+dimV(Z(4.95), Z(cz), X(R) + 66, '(2.90)', X(R), X(R), true);
+dimH(X(R), xe, Z(0) + 62, 'X ±20', Z(0), Z(cz) + 24);
+// ---- plan, below the front view (first angle)
+const a1 = Math.asin(-B / R), a2 = Math.acos(L / R), p = (r, a) => `${X(r * Math.cos(a)).toFixed(1)},${PY(r * Math.sin(a)).toFixed(1)}`;
+vis(`M${p(R, a1)} A${R * S},${R * S} 0 1 0 ${p(R, a2)} L${p(R, -a2)} A${R * S},${R * S} 0 0 0 ${p(R, Math.PI - a1)} Z`);
+[6.1, 4.1, 3.45, 1.9].forEach(r => el('circle', { cx, cy: py, r: r * S, fill: 'none', stroke: INK, 'stroke-width': V }));
+centre(`M${X(-R) - 26},${py} H${X(R) + 24}`); centre(`M${cx},${PY(R) - 24} V${PY(-R) + 26}`);
+const w = 4 * rr; vis(`M${X(R)},${py - w * S} H${xb} M${X(R)},${py + w * S} H${xb} M${xb + 22},${py - w * S} H${xe - 60} M${xb + 22},${py + w * S} H${xe - 60}`);
+[-1, 0, 1].forEach(i => thin(`M${X(R)},${py + i * 2 * rr * S} H${xb} M${xb + 22},${py + i * 2 * rr * S} H${xe - 60}`)); [xb, xb + 22].forEach(q => thin(`M${q + 7},${py - w * S - 12} L${q - 7},${py + w * S + 12}`));
+vis(`M${xe - 60},${py - 52} H${xe} V${py + 52} H${xe - 60} Z`);
+[4, 3, 2, 1].forEach((n, i) => { t(xe + 14, py - 33 + i * 26, n, 18, { w: 600 }); });
+dimH(X(L), X(R), PY(-R) + 62, '19.12 ±0.10', PY(-5), PY(0) + 40);
+dimV(PY(R), PY(-B), X(L) - 60, '(19.40)', cx - 40, cx - ch * S);
+const lead = (r, a, x, y, s) => { const q = a * Math.PI / 180, x1 = cx + r * S * Math.cos(q), y1 = py - r * S * Math.sin(q); thin(`M${x1},${y1} L${x},${y} h${Math.sign(x - x1) * 16}`); head(x1, y1, Math.atan2(y1 - y, x1 - x) * 180 / Math.PI); t(x + Math.sign(x - x1) * 22, y + 6, s, 19, { a: x > x1 ? 'start' : 'end' }); };
+lead(R, 52, X(R) + 6, PY(R) - 4, 'Ø 19.70 ±0.10'); lead(6.1, -38, X(R) + 40, PY(-6.6), '≈ Ø 12.2'); lead(4.1, -52, X(R) + 40, PY(-8.2), '≈ Ø 8.2'); lead(1.9, -66, X(R) + 40, PY(-9.8), '≈ Ø 3.8');
+// ---- pictorial
+const px = 1170, pz = 610, K = 17, E = 33 * Math.PI / 180, A = -32 * Math.PI / 180;
+const pr = (x, y, z) => { const u = x * Math.cos(A) - y * Math.sin(A), v = x * Math.sin(A) + y * Math.cos(A); return [px + u * K, pz - v * Math.sin(E) * K - z * Math.cos(E) * K]; };
+const out = z => { const o = []; for (let i = 0; i <= 720; i++) { const q = i / 360 * Math.PI, x = Math.max(R * Math.cos(q), L), y = Math.max(R * Math.sin(q), -B); o.push(pr(x, y, z)); } return o; };
+const poly = (pts, f = 'var(--bg)', s = V) => el('polygon', { points: pts.map(q => q.map(n => n.toFixed(1)).join()).join(' '), fill: f, stroke: INK, 'stroke-width': s, 'stroke-linejoin': 'round' });
+const hull = P => { P = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]); const h = s => { const o = []; for (const q of s) { while (o.length > 1 && (o.at(-1)[0] - o.at(-2)[0]) * (q[1] - o.at(-2)[1]) - (o.at(-1)[1] - o.at(-2)[1]) * (q[0] - o.at(-2)[0]) <= 0) o.pop(); o.push(q); } o.pop(); return o; }; return [...h(P), ...h([...P].reverse())]; };
+const circ = (r, z) => { const o = []; for (let i = 0; i < 180; i++) o.push(pr(r * Math.cos(i / 90 * Math.PI), r * Math.sin(i / 90 * Math.PI), z)); return o; };
+const seg = (a, b, s = V) => line(`M${pr(...a).join()} L${pr(...b).join()}`, INK, s);
+for (let i = -2; i <= 2; i++) seg([R - 1, i * 2 * rr, cz], [R + 11, i * 2 * rr, cz], Math.abs(i) === 2 ? V : T);
+seg([R + 11, -4 * rr, cz], [R + 11, 4 * rr, cz], T);
+poly(hull([...out(0), ...out(4.95)])); seg([-ch, -B, 0], [-ch, -B, 4.95], 1.75); seg([ch, -B, 0], [ch, -B, 4.95], 1.75); seg([L, -Math.sqrt(R * R - L * L), 0], [L, -Math.sqrt(R * R - L * L), 4.95], 1.75);
+poly(out(4.95)); const hole = circ(6.1, 4.95); poly(hole);
+const cp = el('clipPath', { id: 'h' }); el('polygon', { points: hole.map(q => q.join()).join(' ') }, undefined, cp);
+const g = el('g', { 'clip-path': 'url(#h)' }), inG = (P, s) => g.appendChild(poly(P, 'var(--bg)', s));
+inG(circ(6.0, 3.55), T); poly(hull([...circ(4.15, 3.75), ...circ(4.1, 4.78)]), 'var(--bg)', 1.75); poly(circ(4.1, 4.78)); poly(circ(3.4, 4.7), 'var(--bg)', T);
+poly(hull([...circ(1.95, 4.6), ...circ(1.9, 5.2)]), 'var(--bg)', 1.75); poly(circ(1.9, 5.2)); poly(circ(1.2, 5.42), 'var(--bg)', T);
+// ---- pin table
+const tx = 1010, ty = 92, cw = [70, 150, 150, 150], rows = [['Pin', 'Wire', 'I²C signal', 'Pi header'], ['4', 'red', 'V+', '7 (GPIO4)'], ['3', 'yellow', 'SCL', '5'], ['2', 'white', 'SDA', '3'], ['1', 'black', 'V−', '9']];
+rows.forEach((r, i) => { let x = tx; r.forEach((c, j) => { t(x + 14, ty + 26 + i * 38, c, 18, { w: i ? 450 : 650 }); x += cw[j]; }); });
+rect(tx, ty, 520, 190, 'none', 0, { stroke: INK, 'stroke-width': V }); thin(`M${tx},${ty + 38} h520`); let q = tx; cw.slice(0, 3).forEach(c => { q += c; thin(`M${q},${ty} v190`); });
+['Cable: 4-core ribbon, AWG 32, PVC. X = 40 or 100 as standard.', 'Material: 17-4 and 304 stainless steel.', 'Mass 6.0 g without cable. Travel at rated load: 0.03 mm.'].forEach((s, i) => t(tx, 790 + i * 28, s, 18));
+// ---- title block, 180 mm wide
+const bw = 180 * U, bx = 410 * U - bw, bh = 50 * U, by = 287 * U - bh, cell = (x, y, w, h, k, v, z = 19) => { rect(x, y, w, h, 'none', 0, { stroke: INK, 'stroke-width': T }); t(x + 12, y + 21, k, 17, { c: 'var(--soft)' }); if (v) t(x + 12, y + h - 13, v, z, { w: 650 }); };
+rect(bx, by, bw, bh, 'none', 0, { stroke: INK, 'stroke-width': V });
+const h3 = bh / 3; cell(bx, by, bw * .62, h3, 'Part', 'FX29 compression load cell, I²C version', 20); cell(bx + bw * .62, by, bw * .38, h3, 'Drawn by', 'evernerve', 20);
+cell(bx, by + h3, bw * .12, h3, 'Scale', '5:1'); cell(bx + bw * .12, by + h3, bw * .16, h3, 'Projection'); cell(bx + bw * .28, by + h3, bw * .34, h3, 'Units', 'All dimensions in mm'); cell(bx + bw * .62, by + h3, bw * .22, h3, 'Date', '2026-12-25'); cell(bx + bw * .84, by + h3, bw * .16, h3, 'Sheet', '1 of 1');
+cell(bx, by + 2 * h3, bw, h3, 'Source', 'TE FX29 datasheet A5, page 12. ≈ read off the drawing.', 19);
+const sy = by + h3 * 1.68, sx = bx + bw * .12; line(`M${sx + 18},${sy - 8} L${sx + 48},${sy - 13} V${sy + 13} L${sx + 18},${sy + 8} Z`, INK, 1.75); [6, 12].forEach(r => el('circle', { cx: sx + 76, cy: sy, r, fill: 'none', stroke: INK, 'stroke-width': 1.75 }));
+</script></html>

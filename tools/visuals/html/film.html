@@ -1,0 +1,90 @@
+<!doctype html><html data-theme="dark"><meta charset="utf-8"><link rel="stylesheet" href="fx29.css">
+<style>
+:root[data-theme=dark] { --bg: #05070A; --card: #12161C; --ink: #F5F7FA; --soft: #AEB7C2; --line: #2A313A; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #05070A; }
+.shot { position: absolute; inset: 0; } .shot > img { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.veil { position: absolute; inset: 0; background: linear-gradient(90deg, #05070Ac0 0%, #05070A78 36%, transparent 60%); }
+.big { position: absolute; font-weight: 750; letter-spacing: -.045em; line-height: .98; white-space: nowrap; }
+.sub { position: absolute; color: var(--soft); letter-spacing: -.015em; line-height: 1.35; white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; } svg { overflow: visible; }
+.tag { position: absolute; transform: translate(-50%, -50%); font: 700 34px "JetBrains Mono", monospace; padding: 10px 20px; border-radius: 14px; background: var(--a); color: #05070A; }
+.small { position: absolute; left: 128px; bottom: 66px; font-size: 24px; color: var(--soft); }
+.code { font-family: "JetBrains Mono", monospace; letter-spacing: -.02em; }
+</style>
+<div class="shot" id="A"><img id="a"><div class="veil"></div>
+  <div class="big" id="a1" style="left:124px;top:128px;font-size:118px">A force sensor<br>under 20 mm.</div>
+  <div class="sub" id="a2" style="left:130px;top:396px;font-size:40px">Four wires. One small Python driver.</div></div>
+<div class="shot" id="B"><img id="b"><div class="veil"></div>
+  <div class="sub" id="b0" style="left:130px;top:210px;font-size:40px">Press it.</div>
+  <div class="big num" id="b1" style="left:120px;top:270px;font-size:250px">0.0</div>
+  <div class="sub num" id="b2" style="left:132px;top:545px;font-size:40px"></div>
+  <svg id="bs" width="760" height="230" style="left:130px;top:680px;position:absolute;inset:auto;left:130px;top:680px"></svg>
+  <div class="small">Simulated reading, real driver code</div></div>
+<div class="shot" id="C">
+  <div class="big" id="c1" style="left:124px;top:128px;font-size:112px">Want a new address?<br>You have 6 ms.</div>
+  <div class="big num" id="c2" style="right:128px;top:128px;font-size:200px;text-align:right"></div>
+  <svg id="cs" width="1920" height="1080"></svg>
+  <div class="small" id="c3">Slowed down, most of all inside the window. Timing recorded from the driver.</div></div>
+<div class="shot" id="D"><img id="d" style="filter:brightness(1.3)" src="../out/3d/array.png">
+  <div id="tags"></div>
+  <div class="big" id="d1" style="left:0;width:1920px;text-align:center;top:884px;font-size:112px">Eight sensors. One bus.</div></div>
+<div class="shot" id="E" style="background:#05070A"><div class="big" id="e1" style="left:0;width:1920px;text-align:center;top:356px;font-size:190px">FX29-Python</div>
+  <div class="sub" id="e2" style="left:0;width:1920px;text-align:center;top:570px;font-size:42px">No sensor? Try it anyway.</div>
+  <div class="sub code" id="e3" style="left:50%;transform:translateX(-50%);top:662px;font-size:38px;color:var(--ink);background:var(--card);padding:24px 40px;border-radius:22px">python main.py --simulate</div>
+  <div class="small" id="e4" style="left:0;width:1920px;text-align:center">3D model from datasheet dimensions. Readings simulated.</div></div>
+<script src="trace.js"></script><script src="array.js"></script>
+<script>
+const $ = id => document.getElementById(id), cl = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b);
+const out = x => 1 - Math.pow(1 - cl(x), 4), io = x => { x = cl(x); return x * x * x * (x * (6 * x - 15) + 10); }, mix = (a, b, k) => a + (b - a) * k;
+const NS = 'http://www.w3.org/2000/svg';
+function E(p, tag, at, tx) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (tx !== undefined) e.textContent = tx; p.appendChild(e); return e; }
+const enter = (e, t, at, dy = 46, d = .75, base = '') => { const k = out((t - at) / d); e.style.opacity = cl((t - at) / (d * .6)); e.style.transform = `${base} translateY(${(1 - k) * dy}px)`; e.style.filter = k < .98 ? `blur(${(1 - k) * 9}px)` : 'none'; };
+const S = { A: [0, 4.2], B: [4.0, 8.0], C: [7.8, 14.0], D: [13.8, 17.8], E: [17.55, 20.5] }, DUR = 20.5;   // shots overlap for the cross fade
+const pad = n => String(n).padStart(4, '0');
+// force graph
+const gx = i => i / 215 * 760, gy = f => 220 - f / 150 * 210;
+E($('bs'), 'path', { d: 'M0,220 H760', stroke: '#3A4450', 'stroke-width': 2, fill: 'none' });
+const gA = E($('bs'), 'path', { fill: '#7DA2FF22' }), gL = E($('bs'), 'path', { fill: 'none', stroke: '#7DA2FF', 'stroke-width': 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }), gD = E($('bs'), 'circle', { r: 12, fill: '#fff' });
+// timing: real milliseconds
+const bus = TRACE.events.filter(e => e.data), hx = n => '0x' + n.toString(16).toUpperCase().padStart(2, '0');
+const cs = $('cs'), X0 = 128, X1 = 1792, x = ms => X0 + ms / 75 * (X1 - X0), YB = 690;
+E(cs, 'rect', { x: X0, y: YB, width: X1 - X0, height: 92, rx: 20, fill: '#12161C' });
+const cid = E(cs, 'clipPath', { id: 'k' }); E(cid, 'rect', { x: X0, y: YB, width: X1 - X0, height: 92, rx: 20 });
+const fillG = E(cs, 'g', { 'clip-path': 'url(#k)' });
+const segs = [[0, bus[0].t1, '#FF9A4D', ''], [bus[0].t1, bus[3].t1, '#7DA2FF59', 'Command mode'], [bus[3].t1, bus[3].t1 + 15, '#7DA2FF', 'Saving'], [bus[3].t1 + 15, bus[4].t1, '#7DA2FF59', ''], [bus[4].t1, bus[4].t1 + 15, '#7DA2FF', 'Signing'], [bus[4].t1 + 15, 74.9, '#7DA2FF59', '']]
+  .map(([a, b, c, n]) => ({ a, b, r: E(fillG, 'rect', { x: x(a), y: YB, height: 92, width: 0, fill: c }), t: n && E(cs, 'text', { x: (x(a) + x(b)) / 2, y: YB + 58, 'font-size': 32, 'font-weight': 650, 'text-anchor': 'middle', style: `fill:${c.length > 7 ? '#F5F7FA' : '#05070A'};letter-spacing:-.02em` }, n) }));
+const win = E(cs, 'rect', { x: x(0), y: YB - 64, width: x(6) - x(0), height: 44, rx: 12, fill: '#FF9A4D' }), winT = E(cs, 'text', { x: x(0), y: YB - 84, 'font-size': 30, 'font-weight': 650, style: 'fill:#FF9A4D' }, 'window open');
+const cmds = [[0, 'open'], [1, 'read'], [3, 'write'], [4, 'close']].map(([i, n]) => { const g = E(cs, 'g'); const X = x(bus[i].t0); E(g, 'path', { d: `M${X},${YB + 100} V${YB + 146}`, stroke: '#F5F7FA', 'stroke-width': 4, 'stroke-linecap': 'round' }); E(g, 'text', { x: X, y: YB + 194, 'font-size': 38, 'font-weight': 700, style: 'fill:#F5F7FA;font-family:"JetBrains Mono",monospace' }, hx(bus[i].data[0])); E(g, 'text', { x: X, y: YB + 234, 'font-size': 30, style: 'fill:#AEB7C2' }, n); return { g, t: bus[i].t0 }; });
+const head = E(cs, 'rect', { y: YB - 12, width: 6, height: 116, rx: 3, fill: '#fff' });
+const adr = E(cs, 'g'), adL = E(adr, 'text', { x: X0, y: 500, 'font-size': 40, 'font-weight': 500, style: 'fill:#AEB7C2;letter-spacing:-.015em' }, 'Answers to'), ad1 = E(adr, 'text', { x: X0 + 224, y: 500, 'font-size': 54, 'font-weight': 700, style: 'fill:#F5F7FA;font-family:"JetBrains Mono",monospace' }, '0x28');
+SPOTS.forEach((p, i) => { const e = document.createElement('div'); e.className = 'tag'; e.textContent = hx([0x11, 0x12, 0x14, 0x15, 0x31, 0x32, 0x34, 0x35][i]); $('tags').appendChild(e); });
+// film time -> driver time: slow through the window, quicker through the waits
+const pace = [[1.0, 0], [2.7, 3.0], [3.1, 4.4], [4.9, 74.9], [9, 74.9]];
+const ms = t => { for (let i = 1; i < pace.length; i++) if (t < pace[i][0]) { const [a, b] = pace[i - 1], [c, d] = pace[i]; return b + (d - b) * cl((t - a) / (c - a)); } return 74.9; };
+const load = (img, src) => { if (img.dataset.s === src) return null; img.dataset.s = src; img.src = src; return img.decode(); };
+window.DUR = DUR;
+window.seek = async t => {
+  const jobs = [];
+  for (const k in S) { const [a, b] = S[k], on = t >= a && t < b; $(k).style.visibility = on ? 'visible' : 'hidden'; $(k).style.opacity = k === 'A' ? io(t / .5) : io((t - a) / .25); }
+  { const u = t - S.A[0]; if (t < S.A[1]) { jobs.push(load($('a'), `../out/3d/intro/intro_${pad(Math.min(Math.floor(u * 60 + .01), 251))}.png`)); enter($('a1'), u, 1.35, 60, .9); enter($('a2'), u, 1.95); } }
+  { const u = t - S.B[0]; if (u >= 0 && t < S.B[1]) {
+      const p = cl(u - .2, 0, 3.58), f = Math.floor(p * 60 + .01), g = p < .5 ? f : p < 3.1 ? 30 : Math.max(0, 30 - Math.round((p - 3.1) * 60));
+      jobs.push(load($('b'), `../out/3d/press/press_${pad(Math.min(g, 30))}.png`)); const z = 1 + .035 * io(u / 4); $('b').style.transform = `scale(${z})`; $('b').style.transformOrigin = '70% 60%';
+      const [n, F] = TRACE.press[f]; $('b1').innerHTML = `${Math.max(0, F).toFixed(1).replace('-0.0', '0.0')}<span style="font-size:110px;letter-spacing:-.03em;color:var(--soft);margin-left:22px;font-weight:600">N</span>`;
+      $('b2').textContent = `${n.toLocaleString('en')} counts from the sensor`; enter($('b0'), u, .15); 
+      const P = TRACE.press.slice(0, f + 1).map(([, v], i) => `${gx(i).toFixed(1)},${gy(Math.max(v, 0)).toFixed(1)}`); gL.setAttribute('d', 'M' + P.join('L')); gA.setAttribute('d', `M0,220L${P.join('L')}L${gx(f)},220Z`); const q = P.at(-1).split(','); gD.setAttribute('cx', q[0]); gD.setAttribute('cy', q[1]); } }
+  { const u = t - S.C[0]; if (u >= 0 && t < S.C[1]) {
+      enter($('c1'), u, .1, 60, .8); const m = ms(u), done = u > 4.95; cs.style.opacity = cl((u - .45) / .4); $('c3').style.opacity = cl((u - .6) / .4); $('c2').style.opacity = cl((u - .5) / .4);
+      $('c2').innerHTML = `${m < 9.95 ? m.toFixed(1) : Math.round(m)}<span style="font-size:88px;color:var(--soft);margin-left:16px;font-weight:600">ms</span>`; $('c2').style.color = m <= 6 && u > .9 ? '#FF9A4D' : '#F5F7FA';
+      segs.forEach(s => { s.r.setAttribute('width', Math.max(0, x(Math.min(m, s.b)) - x(s.a) - (m >= s.b ? 4 : 0))); if (s.t) s.t.style.opacity = cl((m - s.a) / 4 - .5); });
+      const left = cl(1 - m / 6); win.setAttribute('x', x(Math.min(m, 6))); win.setAttribute('width', Math.max(0, x(6) - x(Math.min(m, 6)))); win.style.opacity = left > 0 ? 1 : 0; winT.style.opacity = cl(left * 4);
+      head.setAttribute('x', x(m) - 3); cmds.forEach(c => { const k = out((m - c.t) / (c.t < 5 ? .5 : 3)); c.g.style.opacity = k; c.g.setAttribute('transform', `translate(0,${(1 - k) * 22})`); });
+      ad1.textContent = done ? '0x31' : '0x28'; const pop = done ? 1 + .22 * (1 - out((u - 4.95) / .5)) : 1; ad1.setAttribute('transform', `translate(${(X0 + 224) * (1 - pop)},${500 * (1 - pop)}) scale(${pop})`); ad1.style.fill = done ? '#7DA2FF' : '#F5F7FA'; adL.textContent = done ? 'Restart. Now it answers to' : 'Answers to';
+      const w = adL.getComputedTextLength() + 22; ad1.setAttribute('x', X0 + w); ad1.setAttribute('transform', `translate(${(X0 + w) * (1 - pop)},${500 * (1 - pop)}) scale(${pop})`); } }
+  { const u = t - S.D[0]; if (u >= 0 && t < S.D[1]) { const z = 1.10 - .10 * io(u / 4.4); $('d').style.transform = `scale(${z})`; $('d').style.transformOrigin = '50% 45%';
+      [...$('tags').children].forEach((e, i) => { const [a, b] = SPOTS[i], X = 960 + (a * 1920 - 960) * z, Y = 486 + (b * 1080 - 486) * z + 34 * z, k = out((u - .5 - i * .11) / .5); e.style.left = X + 'px'; e.style.top = Y + 'px'; e.style.opacity = cl((u - .5 - i * .11) / .2); e.style.transform = `translate(-50%,-50%) scale(${.7 + .3 * k})`; });
+      enter($('d1'), u, 1.5, 60, .8); } }
+  { const u = t - S.E[0]; if (u >= 0) { enter($('e1'), u, .1, 50, .8); enter($('e2'), u, .4); enter($('e3'), u, .65, 40, .75, 'translateX(-50%)'); enter($('e4'), u, .9, 20); } }
+  await Promise.all(jobs.filter(Boolean));
+};
+</script></html>

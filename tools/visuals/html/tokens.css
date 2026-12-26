@@ -1,0 +1,24 @@
+/* Shared look for diagrams, drawings, heroes and stills. Set data-theme="dark" on <html> for the dark version.
+   Each project changes only --a and --b (its two brand colours). */
+:root {
+  --bg: #F6F5F1; --card: #FFFFFF; --ink: #101814; --soft: #555C56; --faint: #A3A69E; --line: #D9D7CF;
+  --a: #1DB870; --b: #FF6B57;
+  --shadow: 0 1px 2px #10181410, 0 18px 40px -18px #10181438;
+}
+[data-theme=dark] {
+  --bg: #0D1310; --card: #18211C; --ink: #F4F3EE; --soft: #A9B1AB; --faint: #66706A; --line: #2B3630;
+  --shadow: 0 1px 0 #ffffff10 inset, 0 18px 40px -18px #000;
+}
+/* Technical drawings use this pair instead: ink on paper, or white on blueprint blue. */
+[data-theme=blueprint] { --bg: #12355B; --card: #12355B; --ink: #F2F7FF; --soft: #BCD2EA; --faint: #6F93BA; --line: #2D557F; --a: #FFD166; --b: #FF8A75; --shadow: none; }
+
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: Inter, sans-serif; font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
+h1 { font-size: 64px; line-height: 1; font-weight: 750; letter-spacing: -.045em; }
+.lead { font-size: 25px; line-height: 1.35; color: var(--soft); letter-spacing: -.012em; }
+.node { background: var(--card); border-radius: 24px; padding: 24px 28px; box-shadow: var(--shadow); }
+.node b { font-size: 23px; letter-spacing: -.02em; font-weight: 650; display: block; }
+.node span { font-size: 18px; line-height: 1.4; color: var(--soft); display: block; margin-top: 5px; }
+.wire { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.wire.a { stroke: var(--a); } .wire.b { stroke: var(--b); }
+.note { font-size: 17px; color: var(--soft); }

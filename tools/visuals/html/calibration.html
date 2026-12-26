@@ -1,0 +1,31 @@
+<!doctype html><html data-theme="light"><meta charset="utf-8"><link rel="stylesheet" href="fx29.css">
+<h1>Uncalibrated, zero can be 11 N off</h1>
+<p class="lead">Every FX29 leaves the factory with its own zero. Two readings are enough to correct it.</p>
+<svg width="1600" height="900"></svg>
+<script src="trace.js"></script><script src="draw.js"></script>
+<script>
+const SOFT = 'var(--soft)', X0 = 190, X1 = 1130, Y0 = 760, Y1 = 270, FM = 60, CM = 6000, RN = 222.4;
+const x = f => X0 + f / FM * (X1 - X0), y = c => Y0 - c / CM * (Y0 - Y1);
+const cnt = (z, fs, f) => z + (fs - z) * f / RN;
+for (let c = 0; c <= CM; c += 1000) { line(`M${X0},${y(c)} H${X1}`, 'var(--line)', 1.5); text(X0 - 16, y(c) + 6, c.toLocaleString('en'), 18, { a: 'end', c: SOFT }); }
+for (let f = 0; f <= FM; f += 10) text(x(f), Y0 + 34, f + (f === FM ? ' N' : ''), 18, { a: 'middle', c: SOFT });
+text(X0 - 86, Y1 - 28, 'Counts', 18, { c: SOFT }); text((X0 + X1) / 2, Y0 + 66, 'Force on the sensor', 18, { a: 'middle', c: SOFT });
+el('polygon', { points: `${x(0)},${y(300)} ${x(FM)},${y(cnt(300, 14300, FM))} ${x(FM)},${y(cnt(1700, 15700, FM))} ${x(0)},${y(1700)}`, fill: 'var(--aw)' });
+line(`M${x(0)},${y(1000)} L${x(FM)},${y(cnt(1000, 15000, FM))}`, 'var(--a)', 4);
+text(x(FM) + 18, y(cnt(1700, 15700, FM)) + 4, 'Highest allowed', 19, { c: SOFT });
+text(x(FM) + 18, y(cnt(1000, 15000, FM)) + 8, 'Typical sensor', 21, { w: 650, c: 'var(--a)' });
+text(x(FM) + 18, y(cnt(300, 14300, FM)) + 10, 'Lowest allowed', 19, { c: SOFT });
+// the 11 N: same 1700 counts, unloaded on one part, 11 N on a typical one
+const f11 = 700 / 14000 * RN;
+line(`M${x(0)},${y(1700)} H${x(f11)}`, 'var(--b)', 3.5); el('circle', { cx: x(f11), cy: y(1700), r: 7, fill: 'var(--b)' }); el('circle', { cx: x(0), cy: y(1700), r: 7, fill: 'var(--b)' });
+line(`M${x(f11 / 2)},${y(1700) - 12} V${y(4100) + 6}`, 'var(--b)', 1.5);
+text(x(1.2), y(4620), 'An unloaded sensor at 1,700 counts', 20, { w: 650, c: 'var(--b)' }); text(x(1.2), y(4290), 'would be read as 11 N', 20, { w: 650, c: 'var(--b)' });
+// recorded zero
+const z = TRACE.calibration.zero_offset;
+el('circle', { cx: x(0), cy: y(z), r: 6.5, fill: 'var(--bg)', stroke: 'var(--ink)', 'stroke-width': 3 });
+rect(1190, 560, 330, 200, 'var(--card)', 24, { style: 'filter:drop-shadow(0 14px 26px #1018141c)' });
+el('circle', { cx: 1222, cy: 597, r: 6.5, fill: 'var(--bg)', stroke: 'var(--ink)', 'stroke-width': 3 });
+text(1242, 604, Math.round(z).toLocaleString('en') + ' counts', 23, { w: 650 });
+['The zero saved in this', 'repository: the sensor the', 'driver was written with.'].forEach((s, i) => text(1216, 646 + i * 28, s, 19, { c: SOFT }));
+text(80, 862, 'Limits from the FX29 datasheet: zero 300 to 1,700 counts, full scale 14,300 to 15,700. Drawn for the 50 lbf (222 N) version, first 60 N.', 17, { c: SOFT });
+</script></html>

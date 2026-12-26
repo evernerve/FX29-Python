@@ -1,0 +1,27 @@
+<!doctype html><html data-theme="light"><meta charset="utf-8"><link rel="stylesheet" href="fx29.css">
+<style>.node{position:absolute;padding:20px 24px}.node.k{background:var(--a)}.node.k b,.node.k span{color:var(--bg)}</style>
+<h1>One driver, real sensor or simulated</h1>
+<p class="lead">Only the last step changes, so everything can be tried without hardware.</p>
+<svg width="1600" height="900"></svg>
+<div class="node" style="left:80px;top:396px;width:230px"><b>main.py</b><span>Menu: read force or change address</span></div>
+<div class="node" style="left:420px;top:262px;width:290px"><b>signal_reader</b><span>Calibrates, then logs force until you stop it</span></div>
+<div class="node" style="left:420px;top:432px;width:290px"><b>address_changer</b><span>Checks the new address and starts the change</span></div>
+<div class="node" style="left:420px;top:636px;width:290px"><b>sanity_check</b><span>Run on its own: tests every sensor on the bus</span></div>
+<div class="node k" style="left:850px;top:432px;width:270px"><b>FX29Sensor</b><span>The driver: counts to newtons, address change, status</span></div>
+<div class="node" style="left:1240px;top:330px;width:280px"><b>i2c_bus</b><span>The real sensor on a Raspberry Pi</span></div>
+<div class="node" style="left:1240px;top:560px;width:280px"><b>simulator</b><span>A software sensor built from the datasheets</span></div>
+<div class="node" style="left:850px;top:240px;width:270px"><b>plotter</b><span>Draws the force curve from the log</span></div>
+<script src="draw.js"></script>
+<script>
+const w = (d, o) => line(d, 'var(--ink)', 2.5, o || {});
+w('M310,452 H349 Q365,452 365,436 V336 Q365,320 381,320 H410'); arrow(420, 320, 'r');
+w('M310,452 H349 Q365,452 365,468 V478 Q365,494 381,494 H410'); arrow(420, 494, 'r');
+w('M710,296 H840'); arrow(850, 296, 'r'); text(780, 284, 'log', 18, { a: 'middle', c: 'var(--soft)' });
+w('M710,350 H764 Q780,350 780,366 V458 Q780,474 796,474 H840'); arrow(850, 474, 'r');
+w('M710,506 H840'); arrow(850, 506, 'r');
+w('M710,694 H764 Q780,694 780,678 V554 Q780,538 796,538 H840'); arrow(850, 538, 'r');
+w('M1120,506 H1164 Q1180,506 1180,490 V402 Q1180,386 1196,386 H1230'); arrow(1240, 386, 'r');
+w('M1120,506 H1164 Q1180,506 1180,522 V602 Q1180,618 1196,618 H1230', { 'stroke-dasharray': '2 9' }); arrow(1240, 618, 'r');
+text(1264, 314, 'by default', 18, { c: 'var(--soft)' }); text(1264, 544, '--simulate', 18, { mono: 1, w: 700, c: 'var(--a)' });
+text(80, 850, 'Read from the current code in lib/. The saved calibration lives in data/calibration_data.json.', 17, { c: 'var(--soft)' });
+</script></html>
