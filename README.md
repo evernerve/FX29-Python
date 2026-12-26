@@ -4,7 +4,7 @@ Python tools for TE Connectivity's FX29 load cell: read force in Newtons, calibr
 
 ![Animated demo of the driver reading a simulated FX29](docs/images/demo.gif)
 
-> **The demo is simulated.** It shows the real driver code reading a software model of the sensor. The current version has **not been tested on hardware**.
+> **The demo is simulated.** It shows the real driver code reading a software model of the sensor. The original driver was tested on real FX29 sensors; the changes made since then have only run on the simulator.
 
 ## Features
 
@@ -75,7 +75,7 @@ The tests run against the simulator. They check the software logic, not electric
 
 ## Limitations
 
-- **Not hardware tested** since the restoration.
+- **Hardware testing.** The original driver was developed and tested on real FX29 sensors with a Raspberry Pi. The later fixes, including the reworked address change, have only run on the simulator, so check them on your setup first.
 - **Status bits** are removed from readings. A diagnostic condition is logged as a warning, not treated as an error, because the saved calibration shows the original sensor reporting one.
-- **Address change writes to the sensor's EEPROM.** It follows TE's application note for its digital pressure sensors, which does not list the FX29, and has only run against the simulator. A wrong write can leave a sensor unreachable.
+- **Address change writes to the sensor's EEPROM.** It follows TE's application note for its digital pressure sensors, which does not list the FX29. A wrong write can leave a sensor unreachable.
 - The load pattern in the simulator is made up. [docs/SENSOR_MODEL.md](docs/SENSOR_MODEL.md) lists what the model covers and leaves out.
